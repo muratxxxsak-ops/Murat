@@ -938,8 +938,8 @@ async function roomInit(){try{RM=await claude.use('room')}catch(e){RM=null}if(!R
  rmPub(true)}
 function rmPub(force){if(!RM||!S)return;const t=RD.now();if(!force&&t-rmT<60e3)return;rmT=t;const p=profSmall();const j=JSON.stringify({...p,t:0});if(j===rmLast)return;rmLast=j;RM.presence({pf:p}).catch(()=>{})}
 
-async function frInit(db,id){DBX={db,id};frPub(true);frLoad();setInterval(()=>{if(!document.hidden)frLoad()},90e3)}
-async function frPub(force){if(!DBX||!S)return;const t=RD.now();if(!force&&t-pubT<60e3)return;pubT=t;const p=mkProf();const j=JSON.stringify(p);if(j===pubLast)return;
+async function frInit(db,id){DBX={db,id};frPub(true);frState='acik';db.collection('pub').onSnapshot(snap=>{frLive=snap.docs.map(d=>{try{return cleanProf(JSON.parse(d.data().j))}catch(e){return null}}).filter(Boolean);frT=RD.now();if(tab==='dunya'&&!sheetFn)render()},()=>{frState='kapali';frLoad()})}
+async function frPub(force){if(!DBX||!S)return;const t=RD.now();if(!force&&t-pubT<30e3)return;pubT=t;const p=mkProf();const j=JSON.stringify(p);if(j===pubLast)return;
  try{await DBX.db.collection('pub').doc(DBX.id).set({j,t:p.t});pubLast=j;if(frState==='kapali')frState='acik'}catch(e){frState='kapali'}}
 async function frLoad(){if(!DBX){frState='yok';return}frT=RD.now();try{const r=await DBX.db.collection('pub').get();const arr=r&&r.docs?r.docs:Array.isArray(r)?r:[];
  frLive=arr.map(d=>{const x=typeof d.data==='function'?d.data():d.data||d;try{return cleanProf(JSON.parse(x.j))}catch(e){return null}}).filter(Boolean);if(frState!=='kapali')frState='acik'}catch(e){frState='kapali'}if(tab==='dunya'&&dTab==='arkadas')render()}
@@ -999,7 +999,7 @@ function loginScreen(msg){$('#top').style.display='none';$('#nav').style.display
 async function gLogin(){try{const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});await firebase.auth().signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){try{await firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider())}catch(e2){loginScreen('Giriş yapılamadı: '+(e2.code||e2.message))}}else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')loginScreen('Giriş yapılamadı: '+(e.code||e.message))}}
 async function cloudLoad(uid){try{const d=await FBDB.collection('users').doc(uid).get();if(d.exists){const x=d.data();return x&&x.json?JSON.parse(x.json):null}}catch(e){}return null}
 const MYSID=Math.random().toString(36).slice(2)+RD.now().toString(36);let lockedOut=false;
-async function cloudSave(force){if(!FBU||!S||!FBDB||lockedOut)return;const t=RD.now();if(!force&&t-cloudT<20e3)return;cloudT=t;const j=JSON.stringify(S);if(j===cloudLast)return;cloudLast=j;try{await FBDB.collection('users').doc(FBU.uid).set({json:j,t:S.saved||Date.now(),u:t,sid:MYSID,m:Math.round(S.money)})}catch(e){}}
+async function cloudSave(force){if(!FBU||!S||!FBDB||lockedOut)return;const t=RD.now();if(!force&&t-cloudT<10e3)return;cloudT=t;const j=JSON.stringify(S);if(j===cloudLast)return;cloudLast=j;try{await FBDB.collection('users').doc(FBU.uid).set({json:j,t:S.saved||Date.now(),u:t,sid:MYSID,m:Math.round(S.money)})}catch(e){}}
 function lockOverlay(){if(document.getElementById('lockov'))return;const d=document.createElement('div');d.id='lockov';d.className='ann';d.innerHTML='<div class="annc"><div style="font-size:52px">📱</div><h2>Oyun başka yerde açıldı</h2><p>Hesabın başka bir cihazda ya da sekmede açık. Kaydın karışmasın diye burada oyun durduruldu.</p><button class="btn w" id="lockgo">Burada devam et</button></div>';document.body.appendChild(d);document.getElementById('lockgo').onclick=()=>{location.reload()}}
 function bakPush(){try{if(!S||!KEYU)return;const k=KEYU+'.bak';const a=JSON.parse(localStorage.getItem(k)||'[]');const last=a[a.length-1];if(last&&RD.now()-last.t<10*60e3)return;a.push({t:RD.now(),m:Math.round(S.money),v:S.veh.length,j:JSON.stringify(S)});while(a.length>6)a.shift();localStorage.setItem(k,JSON.stringify(a))}catch(e){try{localStorage.removeItem(KEYU+'.bak')}catch(e2){}}}
 function bakList(){try{return JSON.parse(localStorage.getItem(KEYU+'.bak')||'[]')}catch(e){return []}}
@@ -1008,7 +1008,7 @@ function fbStart(){firebase.auth().onAuthStateChanged(async u=>{if(!u){FBU=null;
   if(!loc){try{const j=localStorage.getItem(KEY);const o=j?JSON.parse(j):null;if(o&&!o.uid)loc=o}catch(e){}}
   const pick=[cloud,loc].filter(x=>x&&x.veh&&x.v===2).sort((a,b)=>(b.saved||0)-(a.saved||0))[0];
   if(pick){pick.uid=u.uid;resume(pick,true);showGame()}else startScreen();
-  frInit(FBDB,u.uid);await cloudSave(true);setInterval(()=>{cloudSave();bakPush()},20e3);bakPush();
+  frInit(FBDB,u.uid);await cloudSave(true);setInterval(()=>{cloudSave();bakPush()},10e3);bakPush();
   FBDB.collection('users').doc(u.uid).onSnapshot(d=>{const x=d.data();if(x&&x.sid&&x.sid!==MYSID){lockedOut=true;lockOverlay()}},()=>{});document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cloudSave(true)}})})}
 
 const ANN={id:'hosgeldin1',e:'📦',t:'Oyunuma Hoş Geldin',m:'Oyun geliştirme aşamasında. Gördüğün hataları Instagram\'da @murat250sr1 adresine iletebilirsin.'};
