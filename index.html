@@ -873,6 +873,7 @@ const MIL=[
 const LGREW=[[5e3,0],[0,1],[10e3,0],[0,2],[20e3,0],[0,3],[50e3,5]];
 V.gorev=()=>{const _wall=`<button class="menu" data-a="wall"><span class="mi">🏅</span><span><b>Başarım duvarı</b><span class="xs mute">${MIL.filter(m=>S.mil[m[0]]).length}/${MIL.length} rozet</span></span><span class="ch">›</span></button>`;const lgN=S.lg.day===rdk()?S.lg.n:(S.lg.n%7),canLg=S.lg.day!==rdk();const t=new Date();t.setHours(24,0,0,0);const open=MIL.filter(m=>!S.mil[m[0]]).sort((x,y)=>(y[2]()?1:0)-(x[2]()?1:0)),done=MIL.filter(m=>S.mil[m[0]]);
  const cl=[];if(canLg)cl.push(`<div class="li"><div class="grow"><b class="sm">Günlük giriş ödülü</b><div class="xs mute">Giriş takvimi</div></div><button class="btn sm" data-a="login">Al</button></div>`);
+ if(raceLeft()>0)cl.push(`<div class="li"><div class="grow"><b class="sm">🏍️ Kurye kaçış</b><div class="xs mute">Mini oyun · ${raceLeft()} hakkın var · mücevherlerin yarısı senin</div></div><button class="btn sm" data-a="race">Oyna</button></div>`);
  if(canSpin())cl.push(`<div class="li"><div class="grow"><b class="sm">Şans çarkı</b><div class="xs mute">${spinLeft()} çevirme hakkın var</div></div><button class="btn sm" data-a="spin">Çevir</button></div>`);
  S.dt.tasks.forEach((x,i)=>{if(x.cl<3&&x.p>=x.tiers[x.cl]){const rw=taskRew(x.cl);cl.push(`<div class="li"><div class="grow"><b class="sm">${x.m?TL(x.tiers[x.cl]):fmt(x.tiers[x.cl])} ${esc(x.ad)}</b><div class="xs mute">Günlük görev · ${TL(rw.m)} + ◆${rw.g}</div></div><button class="btn sm" data-a="claimD" data-v="${i}">Al</button></div>`)}});
  MIL.filter(m=>!S.mil[m[0]]&&m[2]()).forEach(m=>cl.push(`<div class="li"><div class="grow"><b class="sm">${esc(m[1])}</b><div class="xs mute">Sabit görev · ${TL(m[3]*infl())} + ◆2</div></div><button class="btn sm" data-a="claimM" data-v="${m[0]}">Al</button></div>`));
@@ -980,6 +981,57 @@ const X='<button class="x" data-a="close" aria-label="Kapat">✕</button>';
 const BK=(a,v,ad)=>`<button class="back" data-a="${a}" data-v="${v||''}">‹ ${ad}</button>`;
 
 const SH={};
+/* ===== mini oyun: kurye kaçış ===== */
+const RACE_DAY=5;const raceUsed=()=>S.raceD&&S.raceD.d===rdk()?S.raceD.n:0;const raceLeft=()=>RACE_DAY-raceUsed();
+function raceStart(){if(raceLeft()<1){toast('Bugünkü 5 oyun hakkın bitti, yarın gel','r');return}close();S.raceD={d:rdk(),n:raceUsed()+1};save();
+ const ov=document.createElement('div');ov.id='raceOv';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#1b1d24;touch-action:none;user-select:none;-webkit-user-select:none';
+ ov.innerHTML='<canvas id="raceC" style="display:block;width:100%;height:100%"></canvas><div id="raceUI" style="position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 14px;font:900 18px Nunito,system-ui;color:#fff;pointer-events:none"><span id="raceSc">0 m</span><span id="raceG" style="color:#7fd3ff">◆ 0</span></div>';
+ document.body.appendChild(ov);const cv=ov.querySelector('canvas'),cx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);let W,Hh;
+ const fit=()=>{W=ov.clientWidth;Hh=ov.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};fit();
+ const RW=()=>Math.min(W*.86,420),RX=()=>(W-RW())/2,LX=i=>RX()+RW()*(i+.5)/3;
+ const G={lane:1,px:0,sp:260,dist:0,gems:0,obs:[],gm:[],t:0,spawn:0,gsp:0,dead:0,line:0,run:1,shake:0};G.px=LX(1);
+ const COL=['#e8402a','#2a7de8','#f5b400','#7a4fe0','#2aa876','#e87a2a'];
+ const mv=d=>{if(G.dead)return;G.lane=Math.max(0,Math.min(2,G.lane+d));snd&&snd('tap')};
+ let tx=null;ov.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+ ov.addEventListener('touchend',e=>{if(tx==null)return;const x=e.changedTouches[0].clientX,dx=x-tx;if(Math.abs(dx)>30)mv(dx>0?1:-1);else mv(x<W/2?-1:1);tx=null},{passive:true});
+ ov.addEventListener('mousedown',e=>{if(!('ontouchstart' in window))mv(e.clientX<W/2?-1:1)});
+ const kd=e=>{if(e.key==='ArrowLeft')mv(-1);if(e.key==='ArrowRight')mv(1)};addEventListener('keydown',kd);addEventListener('resize',fit);
+ const car=(x,y,w,h,c,me)=>{cx.save();cx.translate(x,y);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-w/2+3,-h/2+5,w,h);cx.fillStyle=c;const r=w*.25;cx.beginPath();cx.roundRect(-w/2,-h/2,w,h,r);cx.fill();
+  cx.fillStyle=me?'#ffe2b0':'#b9dcff';cx.fillRect(-w*.32,-h*.28,w*.64,h*.18);cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(-w*.32,h*.12,w*.64,h*.14);
+  if(me){cx.fillStyle='#ffb02a';cx.fillRect(-w*.3,-h*.02,w*.6,h*.1)}cx.restore()};
+ let last=performance.now();
+ function step(now){if(!G.run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!G.dead){G.t+=dt;G.sp=260+G.t*9;G.dist+=G.sp*dt/10;G.line=(G.line+G.sp*dt)%60;G.px+=(LX(G.lane)-G.px)*Math.min(1,dt*14);
+   G.spawn-=dt;if(G.spawn<=0){G.spawn=Math.max(.38,1.1-G.t*.012)+Math.random()*.35;const free=[0,1,2];const n=Math.random()<Math.min(.45,.1+G.t*.006)?2:1;for(let i=0;i<n;i++){const l=free.splice(Math.floor(Math.random()*free.length),1)[0];G.obs.push({l,y:-90,c:COL[Math.floor(Math.random()*COL.length)],v:.45})}}
+   G.gsp-=dt;if(G.gsp<=0){G.gsp=.55+Math.random()*.8;G.gm.push({l:Math.floor(Math.random()*3),y:-40})}
+   for(const o of G.obs)o.y+=G.sp*(1-o.v)*dt;for(const g of G.gm)g.y+=G.sp*dt;
+   const py=Hh-150,cw=Math.min(RW()/3*.52,58),ch=cw*1.75;
+   for(const o of G.obs)if(Math.abs(LX(o.l)-G.px)<cw*.8&&Math.abs(o.y-py)<ch*.9){G.dead=1;G.shake=.4;buzz&&buzz(200);snd&&snd('err');setTimeout(raceEnd,900)}
+   G.gm=G.gm.filter(g=>{if(Math.abs(LX(g.l)-G.px)<cw*.9&&Math.abs(g.y-py)<ch*.7){G.gems++;snd&&snd('coin');return false}return g.y<Hh+50});
+   G.obs=G.obs.filter(o=>o.y<Hh+120)}
+  if(G.shake>0)G.shake-=dt;
+  // çizim
+  cx.save();if(G.shake>0)cx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
+  cx.fillStyle='#2f5d3a';cx.fillRect(0,0,W,Hh);cx.fillStyle='#3d3f48';cx.fillRect(RX(),0,RW(),Hh);cx.fillStyle='#e8e8e8';cx.fillRect(RX()-6,0,6,Hh);cx.fillRect(RX()+RW(),0,6,Hh);
+  cx.fillStyle='#f3f3f3';for(let i=1;i<3;i++){const x=RX()+RW()*i/3-3;for(let y=-60+G.line;y<Hh;y+=60)cx.fillRect(x,y,6,32)}
+  const cw=Math.min(RW()/3*.52,58),ch=cw*1.75;
+  for(const g of G.gm){cx.save();cx.translate(LX(g.l),g.y);cx.rotate(Math.PI/4);cx.fillStyle='#7fd3ff';cx.shadowColor='#7fd3ff';cx.shadowBlur=14;cx.fillRect(-11,-11,22,22);cx.restore()}
+  for(const o of G.obs)car(LX(o.l),o.y,cw,ch,o.c);
+  car(G.px,Hh-150,cw*.8,ch*.85,'#ff7a1a',1);
+  if(G.dead){cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(0,0,W,Hh);cx.fillStyle='#fff';cx.font='900 34px Nunito,system-ui';cx.textAlign='center';cx.fillText('💥 Kaza!',W/2,Hh/2)}
+  cx.restore();
+  const sc=document.getElementById('raceSc'),gg=document.getElementById('raceG');if(sc)sc.textContent=fmt(Math.floor(G.dist))+' m';if(gg)gg.textContent='◆ '+G.gems;
+  requestAnimationFrame(step)}
+ requestAnimationFrame(t=>{last=t;step(t)});
+ function raceEnd(){G.run=0;removeEventListener('keydown',kd);removeEventListener('resize',fit);ov.remove();const won=Math.floor(G.gems/2),d=Math.floor(G.dist);S.gems+=won;const rec=d>(S.raceBest||0);if(rec)S.raceBest=d;save();renderTop();
+  raceLast={d,g:G.gems,won,rec};sheet(SH.raceRes);if(won)confetti()}}
+let raceLast=null;
+SH.race=()=>`<h2>🏍️ Kurye kaçış</h2>${X}<div class="card y"><p class="sm" style="margin-top:0">Trafikte arabalara çarpmadan ilerle, yoldaki <b>◆ mücevherleri</b> topla. Topladığın mücevherlerin <b>yarısı</b> hesabına geçer.</p>
+ <p class="xs mute" style="margin:0">Ekranın sağına ya da soluna dokun (ya da kaydır) ve şerit değiştir. İlerledikçe trafik hızlanır.</p>
+ <div class="stat" style="margin-top:10px"><div><span class="xs mute">Bugünkü hakkın</span><b>${raceLeft()}/${RACE_DAY}</b></div><div><span class="xs mute">Rekorun</span><b>${fmt(S.raceBest||0)} m</b></div></div></div>
+ <div style="padding:0 12px"><button class="btn w" data-a="raceGo" ${raceLeft()<1?'disabled':''}>${raceLeft()<1?'Yarın yine gel':'Oyna'}</button></div>`;
+SH.raceRes=()=>{const r=raceLast||{d:0,g:0,won:0};return `<h2>${r.rec?'🏆 Yeni rekor!':'🏁 Oyun bitti'}</h2>${X}<div class="card y"><div class="stat"><div><span class="xs mute">Mesafe</span><b>${fmt(r.d)} m</b></div><div><span class="xs mute">Toplanan</span><b>◆ ${r.g}</b></div><div><span class="xs mute">Hesabına</span><b class="g">+◆ ${r.won}</b></div></div></div>
+ <div style="padding:0 12px"><button class="btn w" data-a="raceGo" ${raceLeft()<1?'disabled':''}>${raceLeft()<1?'Bugünkü hakların bitti':'Tekrar oyna · '+raceLeft()+' hak'}</button></div>`};
 /* ===== elmas mağazası ===== */
 const dayRev=()=>Math.max(S.wk?S.wk.D:5000,5000);
 const GSHOP=[
@@ -1469,7 +1521,7 @@ SH.garages=()=>`<h2>Garajlar ${hq('garaj')}</h2>${X}${S.cities.map(c=>{const g=S
  ${vs.length?`<div class="list" style="margin-top:8px">${vs.map(v=>`<div class="li"><div class="ico">${ico(v.m)}</div><div class="grow"><b class="sm">${esc(MI[v.m].ad)}</b><div class="xs mute">${esc(v.plate)} · değeri ${TL(sellVal(v))}</div></div><button class="btn sm alt" data-a="move" data-v="${v.id}">Çalıştır</button><button class="btn sm red" data-a="sell" data-v="${v.id}">Sat</button></div>`).join('')}</div><button class="btn w" style="margin-top:8px" data-a="garRun" data-v="${c}" ${freeHub(c)?'':'disabled'}>${freeHub(c)?'Hepsini çalıştır':'Bu şehirdeki şubelerinde boş yer yok'}</button>`:'<p class="sm mute" style="margin:6px 0 0">Garaj boş.</p>'}</div>`}).join('')}`;
 
 SH.merkez=()=>`<h2>Merkez</h2>${X}<div class="card row">${armaEl()}<div class="grow"><b style="font-family:'Baloo 2';font-size:21px">${esc(S.name)}</b><div class="xs mute">Sv ${S.lvl} · ◆${S.gems} mücevher · ${S.veh.length} araç · ${S.cour.length} kurye</div></div><button class="btn sm ghost" data-a="armaS">Değiştir</button></div>
- ${[['help','❓','Nasıl oynanır','Oyunun kuralları, ipuçları, her bölümün açıklaması'],['gshop','💎','Mücevher mağazası',`◆ ${S.gems} · para, zaman atlama, sürpriz kutu, turbo`],['hq','🏢','Genel merkez',`${S.hq||0}/10 kat · bütün şubelere +%${((S.hq||0)*2.5).toLocaleString('tr-TR')} ücret ve sipariş`],['office','🪑','Müdür odası','Kupaların, madalyaların, rozetlerin ve şirket tarihi'],['coll','🚗','Araç koleksiyonu',`${new Set(S.veh.map(v=>v.m)).size}/${MODELS.length} model · her model +%1 ücret`],['prest','⭐','Şirketi sat, yeniden başla',`${S.pp||0} itibar yıldızı · kazanç +%${(S.pp||0)*10}`],['rep','📋','Gün sonu raporu',S.rep?S.rep.d+'. günün özeti ve Hayri Bey\'in tavsiyeleri':'İlk gün bitince hazır olur'],['personel','👔','Personel',`${STAFF.filter(s=>stf(s.id)).length}/${STAFF.length} kişi çalışıyor`],['yatirim','🏦','Holding yatırımları','Bütün şubelerine etki eden kalıcı yatırımlar'],['tower','🏙️','Şirket gökdeleni',`${S.tower} kat`],['garages','🅿️','Garajlar',`${S.veh.filter(v=>!v.hub).length} araç bekliyor`],['plates','🪪','Plakalarım',''],['ayar','⚙️','Ayarlar ve kayıt','']].map(([a,i,ad,ds])=>`<button class="menu" data-a="${a}"><span class="mi">${i}</span><span><b>${ad}</b><span class="xs mute">${ds}</span></span><span class="ch">›</span></button>`).join('')}`;
+ ${[['help','❓','Nasıl oynanır','Oyunun kuralları, ipuçları, her bölümün açıklaması'],['race','🏍️','Kurye kaçış (mini oyun)',`Mücevher topla, yarısı senin · bugün ${raceLeft()}/5 hak`],['gshop','💎','Mücevher mağazası',`◆ ${S.gems} · para, zaman atlama, sürpriz kutu, turbo`],['hq','🏢','Genel merkez',`${S.hq||0}/10 kat · bütün şubelere +%${((S.hq||0)*2.5).toLocaleString('tr-TR')} ücret ve sipariş`],['office','🪑','Müdür odası','Kupaların, madalyaların, rozetlerin ve şirket tarihi'],['coll','🚗','Araç koleksiyonu',`${new Set(S.veh.map(v=>v.m)).size}/${MODELS.length} model · her model +%1 ücret`],['prest','⭐','Şirketi sat, yeniden başla',`${S.pp||0} itibar yıldızı · kazanç +%${(S.pp||0)*10}`],['rep','📋','Gün sonu raporu',S.rep?S.rep.d+'. günün özeti ve Hayri Bey\'in tavsiyeleri':'İlk gün bitince hazır olur'],['personel','👔','Personel',`${STAFF.filter(s=>stf(s.id)).length}/${STAFF.length} kişi çalışıyor`],['yatirim','🏦','Holding yatırımları','Bütün şubelerine etki eden kalıcı yatırımlar'],['tower','🏙️','Şirket gökdeleni',`${S.tower} kat`],['garages','🅿️','Garajlar',`${S.veh.filter(v=>!v.hub).length} araç bekliyor`],['plates','🪪','Plakalarım',''],['ayar','⚙️','Ayarlar ve kayıt','']].map(([a,i,ad,ds])=>`<button class="menu" data-a="${a}"><span class="mi">${i}</span><span><b>${ad}</b><span class="xs mute">${ds}</span></span><span class="ch">›</span></button>`).join('')}`;
 SH.personel=()=>`${BK('merkez','','Merkez')}<h2>Personel ${hq('personel')}</h2>${X}<p class="sub">Maaşlar filonun büyüklüğüyle artar ve her gün kasadan düşer.</p>${STAFF.map(s=>{const c=staffCost(s);let gain='';const D=Math.max(S.wk.D,5000);
  if(s.id==='usta')gain=TL((S.hist.slice(-1)[0]||{ds:S.ds}).ds.maint*.33);if(s.id==='muhasebe')gain=TL(((S.hist.slice(-1)[0]||{ds:S.ds}).ds.rent+(S.hist.slice(-1)[0]||{ds:S.ds}).ds.fac)*.11);if(s.id==='yazihane')gain=TL(Object.values(S.hubs).reduce((a,h)=>a+(h.y.miss||h.t.miss),0)*BASE*.08);if(s.id==='amir')gain=TL(((S.hist.slice(-1)[0]||{ds:S.ds}).ds.fine)*.2+D*.02);
  return `<div class="card"><div class="row sp"><b style="font-family:'Baloo 2';font-size:19px">${s.ad}</b>${stf(s.id)?'<span class="tag g">Çalışıyor</span>':''}</div><div class="xs mute">${s.ds} · günlük ${TL(c)}${gain?` · senin filonda günde ≈ ${gain} kazandırır`:''}</div><div style="margin-top:8px">${stf(s.id)?`<button class="btn sm ghost" data-a="staff" data-v="${s.id}">İşten çıkar</button>`:`<button class="btn sm" data-a="staff" data-v="${s.id}" ${S.money<c?'disabled':''}>İşe al · ilk gün ${TL(c)}</button>`}</div>
@@ -1565,7 +1617,7 @@ const A={
   theme:d=>{S.set.theme=d.v;applyTheme();resheet()},vib:()=>{S.set.vib=S.set.vib===0?1:0;buzz(30);resheet()},
   nameOk:()=>{const v=($('#nmI').value||'').trim();if(!v){toast('Bir isim yaz','r');return}S.name=v.slice(0,28);save();saveDb();pubLast='';rmLast='';frPub(true);rmPub(true);close();cloudLast='';cloudSave(true);toast('Şirketinin yeni adı: '+S.name,'g');render()},
   nameAskGo:()=>sheet(SH.nameAsk),nameRnd:()=>{$('#nmI').value=rndName()},
-  gshop:()=>sheet(SH.gshop),gbuy:d=>{const x=GSHOP.find(y=>y.id===d.v);if(!x||S.gems<x.g)return;S.gems-=x.g;const m=x.f();save();snd('lvl');buzz(30);toast('💎 '+m,'g');renderTop();render();resheet()},
+  gshop:()=>sheet(SH.gshop),race:()=>sheet(SH.race),raceGo:()=>raceStart(),gbuy:d=>{const x=GSHOP.find(y=>y.id===d.v);if(!x||S.gems<x.g)return;S.gems-=x.g;const m=x.f();save();snd('lvl');buzz(30);toast('💎 '+m,'g');renderTop();render();resheet()},
   giftOpen:d=>{giftTo=d.v;sheet(SH.gift)},giftG:d=>giftSend(+d.v,0),giftM:d=>giftSend(0,+d.v),bakLoad:d=>{const b=bakList()[+d.v];if(!b)return;try{const st=JSON.parse(b.j);bakPush();resume(st,false);mShown=null;mPrev=null;save();cloudLast='';cloudSave(true);close();render();toast('Yedek geri yüklendi: '+TLs(b.m),'g')}catch(e){toast('Yedek açılamadı','r')}},gLogin:()=>gLogin(),gOut:async()=>{save();await cloudSave(true);await firebase.auth().signOut();location.reload()},
   turbo:()=>{if((S.cd.turbo||0)>NOW)return;S.buffs.push({type:'fee',v:1.5,until:NOW+H,ad:'Turbo mesai'},{type:'demAll',v:1.3,until:NOW+H,ad:'Turbo mesai'});S.cd.turbo=NOW+5*H;S.stats.turbo=(S.stats.turbo||0)+1;toast('⚡ Turbo mesai başladı: 3 dakika %50 fazla ücret','g');buzz(40);if(navigator.vibrate)navigator.vibrate(40);render()},
   tvGo:d=>{if(!pay('other',+d.v))return;S.buffs.push({type:'demAll',v:1.1,until:NOW+6*H,ad:'TV reklamı'});S.cd.tv=NOW+24*H;toast('TV reklamı yayında','g');close();render()},
