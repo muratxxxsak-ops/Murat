@@ -279,7 +279,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const idx=()=>{VM=new Map(S.veh.map(v=>[v.id,v]));CM=new Map(S.cour.map(c=>[c.id,c]))};
 const vget=id=>VM.get(id),cget=id=>CM.get(id);
 const up=id=>S.up[id]||0,stf=id=>!!S.staff[id],has=(c,t)=>c.tr.includes(t);
-const infl=()=>S.infl||1;
+const infl=()=>S.infl||1;const gM=()=>S?Math.min(2.5,1+.025*Math.max(0,S.lvl-1)+.0015*S.veh.length+.03*Math.max(0,S.cities.length-1)):1;const cinf=()=>infl()*gM();
 const isDay=h=>h>=8&&h<20;
 const nightNow=()=>!isDay(new Date(NOW).getHours());
 const hourMult=h=>h<7?.35:h<11?.75:h<15?1.3:h<18?.9:h<22?1.35:.8;
@@ -290,22 +290,22 @@ function earn(cat,a){S.money+=a;S.ds[cat]=(S.ds[cat]||0)+a;S.ds.net+=a}
 function spend(cat,a){if(OPEX.includes(cat)&&cat!=='share')a*=dif().cost;S.money-=a;S.ds[cat]=(S.ds[cat]||0)+a;if(OPEX.includes(cat))S.ds.net-=a}
 function pay(cat,a){if(S.money<a){toast('Kasada yeterli para yok','r');return false}spend(cat,a);return true}
 const tierOf=v=>CI[(v.hub||v.gar||S.cities[0]).split(':')[0]].tier;
-const price=m=>Math.round(MI[m].price*infl()*(S&&S.etes>NOW&&MI[m].en==='Elektrik'?.75:1)/100)*100;
+const price=m=>Math.round(MI[m].price*cinf()*(S&&S.etes>NOW&&MI[m].en==='Elektrik'?.75:1)/100)*100;
 const news=m=>S.news&&S.news.m===m&&S.news.until>NOW;
-const platePrice=v=>Math.round(MI[v.m].price*2.5*tierOf(v)*infl()/1000)*1000;
+const platePrice=v=>Math.round(MI[v.m].price*2.5*tierOf(v)*cinf()/1000)*1000;
 const maintM=()=>(stf('usta')?.75:1)*(1-.03*S.br.fac.sanayi)*(S.br.lvl>=1?.95:1);
 const insM=()=>S.br.lvl>=3?.9:1;
-const maintCost=v=>Math.round(MI[v.m].price*infl()*.12*(100-v.dur)/100*maintM()*(news(v.m)?1.35:1));
+const maintCost=v=>Math.round(MI[v.m].price*cinf()*.12*(100-v.dur)/100*maintM()*(news(v.m)?1.35:1));
 const washCost=v=>Math.round(120*tierOf(v)*({iki:1,van:2.5,vip:3}[MI[v.m].cls]));
-const sigCost=v=>Math.round(MI[v.m].price*infl()*.025*insM());
-const muaCost=v=>Math.round(1200*({iki:1,van:2,vip:2.5}[MI[v.m].cls])*infl());
-const kasCost=v=>Math.round(MI[v.m].price*infl()*.03*insM());
+const sigCost=v=>Math.round(MI[v.m].price*cinf()*.025*insM());
+const muaCost=v=>Math.round(1200*({iki:1,van:2,vip:2.5}[MI[v.m].cls])*cinf());
+const kasCost=v=>Math.round(MI[v.m].price*cinf()*.03*insM());
 const sellVal=v=>{const T=MI[v.m];if(T.klasik)return T.price*infl();return Math.round(T.price*infl()*.65*(.3+.7*v.dur/100)*(1-.5*Math.min(1,v.km/T.life))*(v.gold?1.08:1)*(news(v.m)?.82:1))};
-const hubRent=k=>{const h=S.hubs[k];return 600*D_(k).city.tier*Math.pow(h.lvl,1.6)*infl()};
-const hubCost=c=>Math.round(40e3*CI[c].tier*(1+.2*Object.keys(S.hubs).length)*infl()/1000)*1000;
-const hubUpCost=k=>Math.round(60e3*D_(k).city.tier*Math.pow(S.hubs[k].lvl,2)*infl()/1000)*1000;
-const unlockCost=c=>{const n=Object.keys(S.open).filter(k=>k.startsWith(c+':')).length;return Math.round(120e3*CI[c].tier*(1+.25*n)*infl()/1000)*1000};
-const facCost=(f,k)=>Math.round(f.c*D_(k).city.tier*infl()/1000)*1000;
+const hubRent=k=>{const h=S.hubs[k];return 600*D_(k).city.tier*Math.pow(h.lvl,1.6)*cinf()};
+const hubCost=c=>Math.round(40e3*CI[c].tier*(1+.2*Object.keys(S.hubs).length)*cinf()/1000)*1000;
+const hubUpCost=k=>Math.round(60e3*D_(k).city.tier*Math.pow(S.hubs[k].lvl,2)*cinf()/1000)*1000;
+const unlockCost=c=>{const n=Object.keys(S.open).filter(k=>k.startsWith(c+':')).length;return Math.round(120e3*CI[c].tier*(1+.25*n)*cinf()/1000)*1000};
+const facCost=(f,k)=>Math.round(f.c*D_(k).city.tier*cinf()/1000)*1000;
 const upCost=u=>Math.round(u.c*Math.pow(u.g,up(u.id))*infl()/1000)*1000;
 const staffCost=s=>Math.round(s.c*(1+S.veh.length/25)*infl());
 const offCap=()=>(2+up('gece'))*H*TS;
@@ -327,7 +327,7 @@ function mkVeh(m,hub,o={}){const T=MI[m],t=Date.now();const city=(hub||o.gar||S.
   sig:T.pl?t+(o.sig??90)*DAY:0,mua:T.pl?t+(o.mua??180)*DAY:0,kas:T.pl?t+(o.kas??90)*DAY:0,t:zt(),h:[]}}
 function mkCour(r=R,rk){if(rk==null)rk=r()<.6?0:r()<.85?1:2;const tr=[];while(tr.length<rk+1){const x=pick(TRAITS,r).id;if(!tr.includes(x))tr.push(x)}
  const tier=S?CI[S.cities[0]].tier:1;
- return {id:uid(),ad:pick(FN,r)+' '+pick(LN,r),tr,xp:RXP[rk]+Math.floor(r()*150),rk,sat:Math.round(65+r()*25),loy:Math.round(45+r()*30),con:r()<.75?'maas':r()<.5?'yuzde':'kira',wage:Math.round((WAGE[rk]+r()*25)*tier),vid:null,sh:null,zam:0,edu:{},td:0}}
+ return {id:uid(),ad:pick(FN,r)+' '+pick(LN,r),tr,xp:RXP[rk]+Math.floor(r()*150),rk,sat:Math.round(65+r()*25),loy:Math.round(45+r()*30),con:r()<.75?'maas':r()<.5?'yuzde':'kira',wage:Math.round((WAGE[rk]+r()*25)*tier*(S?1+(gM()-1)*.6:1)),vid:null,sh:null,zam:0,edu:{},td:0}}
 function unassignC(c){if(c.vid){const v=vget(c.vid);if(v){if(v.cg===c.id)v.cg=null;if(v.cn===c.id)v.cn=null}}c.vid=null;c.sh=null}
 function assign(c,v,sh){unassignC(c);const f=sh==='g'?'cg':'cn';if(v[f]){const o=cget(v[f]);if(o){o.vid=null;o.sh=null}}v[f]=c.id;c.vid=v.id;c.sh=sh}
 function openCity(cid){for(let i=0;i<3;i++)S.open[key(cid,i)]=true}
@@ -1270,7 +1270,7 @@ const HELP={
  siparis:['Siparişler',`<p><b>Acil siparişler</b> her 20 dakikada bir gelir ve 2 saat bekler. Bir araç gönderirsin; 35–80 saniyede teslim edip toplu ödeme alır, sonra normal işine döner.</p><p><b>Toplu iş panosu</b> birkaç aracı birkaç dakikalığına ister. Eksik araç gönderirsen ödeme o oranda azalır. Pano her gece yenilenir.</p><p>İşe giden araç o süre normal teslimat yapmaz, bu yüzden kısa ve iyi ödeyen işleri seç.</p>`],
  vip:['VIP müşteriler',`<p>Her 3 saatte bir VIP hakkı birikir (en fazla 4). VIP'i sadece lüks araç (Sv 10) taşır; 1 dakika civarında biter ve en çok parayı bırakır.</p><p>Ek VIP için ◆5 harcayabilirsin. VIP ruhsatı 7 gün %20 fazla ödeme sağlar. 6 VIP türünün hepsini toplarsan ◆20 kazanırsın.</p>`],
  topluis:['Toplu işler',`<p>Çok sayıda araca tek seferde iş yaptırırsın: bakım, yıkama, sigorta ve muayene, satış, başka şubeye taşıma, ömrü biten araçları yenileme, bütün şubeleri büyütme.</p><p><b>Filo müdürü</b> tutarsan hangi işleri kendisinin yapacağını düğmelerle seçersin; her yarım saatte bir kontrol eder.</p>`],
- finans:['Finans',`<p><b>Şirket değeri</b> kasa + araçlar + plakalar + şubeler − kredi borcu. Sıralama ve kredi limiti buna göre hesaplanır.</p><p><b>Dakikada net</b> şu anki kâr hızın (gerçek dakika başına). <b>Tahmini gün sonu</b> bu hızla gece yarısına kadar kazanacağın.</p><p>Gelir-gider listesi paranın nereye gittiğini gösterir: maaş ve kira çoksa boşta kuryen ya da boş şuben olabilir.</p>`],
+ finans:['Finans',`<p><b>Büyüme maliyeti</b> şirketin büyüdükçe (seviye, araç sayısı, il sayısı) araç, şube, kira, bakım, sigorta ve yeni kurye maaşları biraz pahalanır. Artış yavaştır: her seviyede yaklaşık %2,5, her 100 araçta %15, her yeni ilde %3; en fazla +%150. Gelirlerin de büyüdüğü için oyun zorlaşmaz ama her şeyi bir anda almak da mümkün olmaz.</p><p><b>Şirket değeri</b> kasa + araçlar + plakalar + şubeler − kredi borcu. Sıralama ve kredi limiti buna göre hesaplanır.</p><p><b>Dakikada net</b> şu anki kâr hızın (gerçek dakika başına). <b>Tahmini gün sonu</b> bu hızla gece yarısına kadar kazanacağın.</p><p>Gelir-gider listesi paranın nereye gittiğini gösterir: maaş ve kira çoksa boşta kuryen ya da boş şuben olabilir.</p>`],
  kredi:['Kredi',`<p>Kredi notun şirket değerine, zamanında ödediğin taksitlere ve kapattığın kredilere göre yükselir; geciken taksit düşürür.</p><p>Tutarı kendin seçersin (limitin kadar). Taksitler her 24 saatte bir kasadan otomatik çekilir. Vade uzadıkça faiz artar.</p><p>Kredi en iyi, kendini kısa sürede ödeyecek bir yatırım için kullanılır (örneğin dolu çalışacak araçlar).</p>`],
  kazanc:['Kazanç tablosu',`<p>Hangi şubenin, aracın ve ilin ne kazandırdığını gösterir. Zarar eden aracı satabilir ya da başka şubeye taşıyabilirsin. "Kendini X günde öder" şubeye harcadığını kaç günde geri kazandığını gösterir.</p>`],
  gorev:['Görevler',`<p><b>Günlük görevler</b> gece yarısı yenilenir; her biri 3 kademelidir, her kademede para ve ◆ verir. Bir görevi günde bir kez ücretsiz değiştirebilirsin.</p><p><b>Sabit görevler</b> büyüdükçe tamamlanan hedeflerdir. Tamamlanan her şey en üstteki "Alınacak ödüller" kutusunda toplanır.</p>`],
