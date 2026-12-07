@@ -989,7 +989,7 @@ function raceStart(){if(raceLeft()<1){toast('Bugünkü 5 oyun hakkın bitti, yar
  document.body.appendChild(ov);const cv=ov.querySelector('canvas'),cx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);let W,Hh;
  const fit=()=>{W=ov.clientWidth;Hh=ov.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};fit();
  const RW=()=>Math.min(W*.86,420),RX=()=>(W-RW())/2,LX=i=>RX()+RW()*(i+.5)/3;
- const G={lane:1,px:0,sp:260,dist:0,gems:0,obs:[],gm:[],t:0,spawn:0,gsp:0,dead:0,line:0,run:1,shake:0};G.px=LX(1);
+ const G={lane:1,px:0,sp:260,dist:0,gems:0,obs:[],gm:[],t:0,acc:0,gap:0,safe:1,dead:0,line:0,run:1,shake:0};G.px=LX(1);if(window.__e)window._G=G;
  const COL=['#e8402a','#2a7de8','#f5b400','#7a4fe0','#2aa876','#e87a2a'];
  const mv=d=>{if(G.dead)return;G.lane=Math.max(0,Math.min(2,G.lane+d));snd&&snd('tap')};
  let tx=null;ov.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
@@ -1002,12 +1002,17 @@ function raceStart(){if(raceLeft()<1){toast('Bugünkü 5 oyun hakkın bitti, yar
  let last=performance.now();
  function step(now){if(!G.run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!G.dead){G.t+=dt;G.sp=260+G.t*9;G.dist+=G.sp*dt/10;G.line=(G.line+G.sp*dt)%60;G.px+=(LX(G.lane)-G.px)*Math.min(1,dt*14);
-   G.spawn-=dt;if(G.spawn<=0){G.spawn=Math.max(.38,1.1-G.t*.012)+Math.random()*.35;const free=[0,1,2];const n=Math.random()<Math.min(.45,.1+G.t*.006)?2:1;for(let i=0;i<n;i++){const l=free.splice(Math.floor(Math.random()*free.length),1)[0];G.obs.push({l,y:-90,c:COL[Math.floor(Math.random()*COL.length)],v:.45})}}
-   G.gsp-=dt;if(G.gsp<=0){G.gsp=.55+Math.random()*.8;G.gm.push({l:Math.floor(Math.random()*3),y:-40})}
-   for(const o of G.obs)o.y+=G.sp*(1-o.v)*dt;for(const g of G.gm)g.y+=G.sp*dt;
+   const cw0=Math.min(RW()/3*.52,58),ch0=cw0*1.75,mvS=G.sp*.6;G.acc+=mvS*dt;
+   if(G.acc>=G.gap){G.acc=0;G.gap=Math.max(ch0*2.4,ch0*4.2-G.t*2.2);const ns=Math.max(0,Math.min(2,G.safe+[-1,0,0,1][Math.floor(Math.random()*4)]));
+    const others=[0,1,2].filter(l=>l!==ns&&l!==G.safe);const cand=[0,1,2].filter(l=>l!==ns);let nb=Math.random()<Math.min(.6,.15+G.t*.008)?2:1;
+    const blk=[];if(ns!==G.safe){blk.push(...others)}else{cand.sort(()=>Math.random()-.5);blk.push(...cand.slice(0,nb))}
+    for(const l of blk)G.obs.push({l,y:-ch0,c:COL[Math.floor(Math.random()*COL.length)]});
+    if(Math.random()<.6)G.gm.push({l:ns,y:-ch0-G.gap*.5});if(Math.random()<.25){const fl=[0,1,2].filter(l=>!blk.includes(l)&&l!==ns)[0];if(fl!=null)G.gm.push({l:fl,y:-ch0*1.9})}
+    G.safe=ns}
+   for(const o of G.obs)o.y+=mvS*dt;for(const g of G.gm)g.y+=mvS*dt;
    const py=Hh-150,cw=Math.min(RW()/3*.52,58),ch=cw*1.75;
-   for(const o of G.obs)if(Math.abs(LX(o.l)-G.px)<cw*.8&&Math.abs(o.y-py)<ch*.9){G.dead=1;G.shake=.4;buzz&&buzz(200);snd&&snd('err');setTimeout(raceEnd,900)}
-   G.gm=G.gm.filter(g=>{if(Math.abs(LX(g.l)-G.px)<cw*.9&&Math.abs(g.y-py)<ch*.7){G.gems++;snd&&snd('coin');return false}return g.y<Hh+50});
+   for(const o of G.obs)if(Math.abs(LX(o.l)-G.px)<cw*.62&&Math.abs(o.y-py)<ch*.72){G.dead=1;G.shake=.4;buzz&&buzz(200);snd&&snd('err');setTimeout(raceEnd,900)}
+   G.gm=G.gm.filter(g=>{if(Math.abs(LX(g.l)-G.px)<cw*.95&&Math.abs(g.y-py)<ch*.8){G.gems++;snd&&snd('coin');return false}return g.y<Hh+50});
    G.obs=G.obs.filter(o=>o.y<Hh+120)}
   if(G.shake>0)G.shake-=dt;
   // çizim
