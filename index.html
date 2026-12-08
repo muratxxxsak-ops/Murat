@@ -750,7 +750,7 @@ function renderTop(){moneyFx();$('#hMoney').textContent=TLs(mShown===null?S.mone
  const d=new Date();$('#hClock').textContent=`${isDay(d.getHours())?'☀️':'🌙'} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;$('#hClock').title=(Math.floor((Date.now()-S.start)/DAY)+1)+'. gün';
  $('#hLv').textContent='Sv '+S.lvl;$('#hXp').style.width=(S.xp/needXp(S.lvl)*100)+'%';
  const oc=S.orders.length+S.bulk.length;const p=$('#ordP');p.textContent=(S.vip.n?'VIP '+S.vip.n+' · ':'')+'Sipariş '+oc;p.classList.toggle('hot',S.vip.n>=4||S.orders.length>=5);
- const un=S.notes.filter(n=>n.t>S.seen).length;const hn=$('#hNote');hn.style.display=un?'':'none';hn.textContent=un>99?'99+':un}
+ const un=S.notes.length+todos().filter(x=>x[4]).length;const hn=$('#hNote');hn.style.display=un?'':'none';hn.textContent=un>99?'99+':un}
 
 /* ================= sekmeler ================= */
 const V={};
@@ -1499,7 +1499,21 @@ SH.orders=()=>{const vipCars=S.veh.filter(v=>MI[v.m].cls==='vip'&&vOk(v)&&(night
 SH.assign=oid=>()=>{const o=S.orders.find(x=>x.id===oid);if(!o)return '<h2>Sipariş kalmadı</h2>'+X;return `${BK('orders','','Siparişler')}<h2>Kimi gönderelim?</h2>${X}<p class="mute sm" style="margin:0 16px 12px">${esc(o.t)} · ${o.sec||25+o.min} sn · ${TL(o.pay)}</p><div class="card list">${eligible(o.req,D_(o.k).c).map(v=>`<button class="li" data-a="send" data-v="${o.id}" data-h="${v.id}"><div class="ico">${ico(v.m)}</div><div class="grow"><b class="sm">${esc(MI[v.m].ad)}</b><div class="xs mute">${esc(v.plate)} · ${esc(D_(v.hub).ad)} · %${Math.round(v.dur)} · şu an saatte ${TL(v.t.rev/Math.max(1,new Date().getHours()))}</div></div><span class="tag">Gönder</span></button>`).join('')}</div>`};
 SH.vipPick=gem=>()=>{const cars=S.veh.filter(v=>MI[v.m].cls==='vip'&&vOk(v)&&(nightNow()?v.cn:v.cg));return `${BK('orders','','Siparişler')}<h2>VIP için araç seç</h2>${X}<div class="card list">${cars.map(v=>`<button class="li" data-a="vipGo" data-v="${v.id}" data-h="${gem||''}"><div class="ico">${ico(v.m)}</div><div class="grow"><b class="sm">${esc(v.plate)}</b><div class="xs mute">${esc(D_(v.hub).ad)} · %${Math.round(v.dur)}</div></div><span class="tag">Gönder</span></button>`).join('')||'<div class="li">Uygun araç yok.</div>'}</div>`};
 
-SH.notes=()=>`<h2>Bildirimler</h2>${X}<div class="card list">${S.notes.slice(0,60).map(n=>`<div class="li" style="align-items:flex-start"><span class="tag ${n.type==='r'?'r':n.type==='g'?'g':'n'}">${new Date(n.t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</span><span class="grow sm">${esc(n.m)}</span></div>`).join('')||'<div class="li mute">Henüz bildirim yok.</div>'}</div>`;
+function todos(){const L=[];
+ if(S.cr){const C=CRS.find(x=>x.id===S.cr.id);L.push(['🚨',`Kriz kararını bekliyor${C?': '+C.t:''}`,'crisis','',1])}
+ if(S.pend&&S.pend.length)L.push(['⚖️',`${S.pend.length} kurye cezası kararını bekliyor · ${TL(S.pend.reduce((a,p)=>a+p.amt,0))}`,'tab','kurye',1]);
+ for(const k of activeHubs()){const n=nightNow();const x=hubVeh(k).filter(v=>!(n?v.cn:v.cg)).length;if(x)L.push(['👤',`${D_(k).ad} şubesi: ${x} aracın ${n?'gece':'gündüz'} kuryesi yok`,'hub',k,1])}
+ for(const v of S.veh){if(v.job)continue;const T=MI[v.m],nm=`${v.plate} · ${T.ad}`;
+  if(v.km>=T.life)L.push(['♻️',`${nm}: ömrü doldu, yenilenmeli`,'veh',v.id,1]);else if(v.km>=T.life*.9)L.push(['♻️',`${nm}: ömrü bitmek üzere (%${Math.round(v.km/T.life*100)})`,'veh',v.id,0]);
+  if(T.pl&&v.sig<NOW+2*DAY)L.push(['🛡️',`${nm}: sigorta ${v.sig<NOW?'bitti':'bitmek üzere'}`,'veh',v.id,v.sig<NOW]);
+  if(T.pl&&v.mua<NOW+2*DAY)L.push(['📋',`${nm}: muayene ${v.mua<NOW?'geçti':'yaklaşıyor'}`,'veh',v.id,v.mua<NOW]);
+  if(v.dur<40)L.push(['🔧',`${nm}: bakım gerekiyor (durum %${Math.round(v.dur)})`,'veh',v.id,v.dur<=0])}
+ return L.sort((a,b)=>b[4]-a[4])}
+let notesSnap=[];
+SH.notes=()=>{const T=todos();return `<h2>Bildirimler</h2>${X}
+ <div class="sec">Yapılması gerekenler (${T.length})</div><div class="card list">${T.slice(0,60).map(([e,m,a,v,u])=>`<button class="li" data-a="${a}" data-v="${esc(v)}" style="width:100%;text-align:left;background:none;border:0;cursor:pointer"><span style="flex:none;font-size:20px">${e}</span><span class="grow sm" ${u?'style="font-weight:800"':''}>${esc(m)}</span><span class="ch">›</span></button>`).join('')||'<div class="li mute">Her şey yolunda, yapılacak bir şey yok ✅</div>'}${T.length>60?`<div class="li xs mute">+${T.length-60} tane daha</div>`:''}</div>
+ <p class="xs mute" style="margin:4px 16px 0">Bunlar sen ya da otomatik yönetim halledene kadar burada kalır. Tıkla, ilgili yere gider.</p>
+ ${notesSnap.length?`<div class="sec">Yeni haberler</div><div class="card list">${notesSnap.slice(0,40).map(n=>`<div class="li" style="align-items:flex-start"><span class="tag ${n.type==='r'?'r':n.type==='g'?'g':'n'}">${new Date(n.t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</span><span class="grow sm">${esc(n.m)}</span></div>`).join('')}</div><p class="xs mute" style="margin:4px 16px 0">Haberler okununca silinir.</p>`:''}`};
 
 SH.bulk=()=>`<h2>Toplu işler ${hq('topluis')}</h2>${X}
  <div class="card"><div class="row sp"><b style="font-family:'Baloo 2';font-size:19px">Müdür kendisi yapacak</b>${stf('mudur')?'<span class="tag g">Filo müdürü var</span>':'<span class="tag n">Filo müdürü yok</span>'}</div>
@@ -1703,7 +1717,7 @@ const A={
  vipLic:()=>{if(!pay('other',S.wk.D*2))return;S.vip.lic=NOW+7*DAY;toast('VIP ruhsatı alındı','g');resheet()},
  bulkSend:d=>{const b=S.bulk.find(x=>x.id===d.v);if(!b)return;const el=eligible(b.cls,b.city).slice(0,b.n);if(!el.length)return;const pct=el.length/b.n;const per=Math.round(b.pay*pct/el.length);for(const v of el)v.job={t:b.t,kind:'toplu',end:NOW+b.hrs*40e3*TS,pay:per,xp:b.hrs*30,wear:b.hrs*2,km:b.hrs*25};S.bulk=S.bulk.filter(x=>x!==b);toast(`${el.length} araç gönderildi · işin %${Math.round(pct*100)}'i yapılacak`,'g');resheet()},
  bulkRef:()=>{if(S.bulkR<1)return;S.bulkR--;genBulk();resheet()},
- notes:()=>{S.seen=Date.now();sheet(SH.notes);renderTop()},
+ notes:()=>{notesSnap=S.notes.slice();S.notes=[];S.seen=Date.now();sheet(SH.notes);renderTop();save()},
  merkez:()=>sheet(SH.merkez),merkezP:()=>sheet(SH.personel),personel:()=>sheet(SH.personel),yatirim:()=>sheet(SH.yatirim),tower:()=>sheet(SH.tower),garages:()=>sheet(SH.garages),plates:()=>sheet(SH.plates),ayar:()=>sheet(SH.ayar),
  armaS:()=>{pendA={a:S.arma,c:S.acol};sheet(SH.arma)},pa:d=>{pendA.a=d.v;resheet()},pc:d=>{pendA.c=d.v;resheet()},armaGo:()=>{if(S.gems<50)return;S.gems-=50;S.arma=pendA.a;S.acol=pendA.c;toast('Arma değişti','g');sheet(SH.merkez);render()},
  staff:d=>{const s=STAFF.find(x=>x.id===d.v);if(S.staff[s.id]){S.staff[s.id]=0;toast(s.ad+' ayrıldı')}else{if(!pay('staff',staffCost(s)))return;S.staff[s.id]=1;toast(s.ad+' işe başladı','g')}resheet()},
