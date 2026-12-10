@@ -201,16 +201,16 @@ function margin(i){const p=[...S.poll[i]].sort((a,b)=>b-a);return p[0]-p[1]}
 const campDay=()=>Math.min(60,Math.floor((NOW()-S.t0)/(S.end-S.t0)*60)+1);
 
 /* ---------- eylemler ---------- */
-const rallyCost=(k,i)=>Math.round(25e3*(1+PROV[i].pop/2)*(PI[S.C[k].p].m.rallyCost||1)*(hasA(k,'saha')?.8:1));
+const rallyCost=(k,i)=>Math.round(18e3*(1+PROV[i].pop/2)*(PI[S.C[k].p].m.rallyCost||1)*(hasA(k,'saha')?.8:1));
 function gainVote(k,i,g){const p=S.poll[i];const u=und(i);const take=Math.min(g,1-p[k]-.02);if(take<=0)return 0;let fromU=Math.min(u,take*.7);let rest=take-fromU;
  const others=IDX().filter(x=>x!==k);const os=others.reduce((a,x)=>a+p[x],0)||1;for(const x of others)p[x]=Math.max(0,p[x]-rest*p[x]/os);p[k]+=fromU+rest;return take}
 function doRally(k,topic,tn){const c=S.C[k],i=c.at;if(c.trip||c.en<30)return null;const cost=rallyCost(k,i);if(c.money<cost)return null;c.money-=cost;c.en-=30;
  const pm=PI[c.p].m;let m=regionMul(c.p,i)*(pm.rally||1)*fxv(c,'rally')*(c.rm||1);if(tn)m*=toneM(k,i,tn);if(c.bot&&S.mp)m*=.8;if(c.auto)m*=.85;if(c.auto&&S.aw&&S.aw[k])S.aw[k].r++;const hit=topic&&PISS[i].includes(topic);if(hit)m*=1.6;if(topic==='Tarım'&&c.p==='toprak')m*=1.2;
- if(pm.behind&&leader(i)!==k)m*=pm.behind;let g=.035*m*(1-S.poll[i][k])*rnd(.8,1.2);let back=false;if(tn==='elestir'&&Math.random()<.2){g*=.4;back=true}const got=gainVote(k,i,g);if(tn==='elestir'&&!back){const L=leader(i);if(L!==k){const l=Math.min(S.poll[i][L]*.2,.008);S.poll[i][L]-=l;S.poll[i][k]+=l}}c.acts++;c.xp+=10;
- if(!c.h&&Math.random()<.5)news(`📣 ${c.n} ${loc(PROV[i].ad)} miting yaptı.`);liveEv(k,'📣',`${PROV[i].ad} mitinginde`);return {got,hit,cost,back}}
+ if(pm.behind&&leader(i)!==k)m*=pm.behind;let g=.035*m*(1-S.poll[i][k])*rnd(.8,1.2);let back=false;if(tn==='elestir'&&Math.random()<.2){g*=.4;back=true}const got=gainVote(k,i,g);if(tn==='elestir'&&!back){const L=leader(i);if(L!==k){const l=Math.min(S.poll[i][L]*.2,.008);S.poll[i][L]-=l;S.poll[i][k]+=l}}const kutu=Math.round(7e3*(1+PROV[i].pop/2)*(.5+S.poll[i][k]*2)*(hit?1.3:1)*(back?.5:1));c.money+=kutu;c.acts++;c.xp+=10;
+ if(!c.h&&Math.random()<.5)news(`📣 ${c.n} ${loc(PROV[i].ad)} miting yaptı.`);liveEv(k,'📣',`${PROV[i].ad} mitinginde`);return {got,hit,cost,back,kutu}}
 function doChat(k){const c=S.C[k],i=c.at;if(c.trip||c.en<10)return null;c.en-=10;const m=(PI[c.p].m.chat||1)*regionMul(c.p,i)*fxv(c,'chat')*(hasA(k,'medya')?1.2:1)*perkM(k,'uni');const got=gainVote(k,i,.009*m*(1-S.poll[i][k]));if(c.h)S.kn[k][i]=1;c.acts++;c.xp+=4;return {got}}
 function doDonate(k){const c=S.C[k],i=c.at;if(c.trip||c.en<20)return null;if(c.don[i]&&NOW()-c.don[i]<HR)return {wait:HR-(NOW()-c.don[i])};c.en-=20;c.don[i]=NOW();
- const amt=Math.round(60e3*Math.sqrt(PROV[i].pop)*(.6+S.poll[i][k]*3)*(PI[c.p].m.donate||1)*(hasA(k,'mali')?1.3:1));c.money+=amt;c.xp+=5;return {amt}}
+ const amt=Math.round(80e3*Math.sqrt(PROV[i].pop)*(.6+S.poll[i][k]*3)*(PI[c.p].m.donate||1)*(hasA(k,'mali')?1.3:1));c.money+=amt;c.xp+=5;return {amt}}
 const PREP=5*MIN;
 function depart(k,to){const c=S.C[k];if(c.trip||c.prep||to===c.at||!route(c.at,to))return false;c.prep={to,t:NOW()+PREP,fly:c.fly||0,pd:0};c.fly=0;if(c.auto&&S.aw&&S.aw[k])S.aw[k].v.push(to);
  liveEv(k,'🚌',`${PROV[to].ad} yolculuğuna hazırlanıyor`);news(`⏳ ${c.n} (${PI[c.p].e}) ${dur(PREP)} sonra ${abl(PROV[c.at].ad)} yola çıkacak → ${PROV[to].ad}`);if(S.C.some((h,j)=>h.h&&j!==k&&h.prep&&h.prep.to===to))news(`⚠️ ${c.n} de ${dat(PROV[to].ad)} gidecek!`);return true}
@@ -221,7 +221,7 @@ function startTrip(k){const c=S.C[k],pr=c.prep;c.prep=null;c.fly=pr.fly;const to
 function tick(){const t=NOW();
  for(const [k,c] of S.C.entries()){if(c.prep&&t>=c.prep.t)startTrip(k);if(c.trip&&t>=c.trip.t1){c.at=c.trip.to;c.trip=null;news(`📍 ${c.n} ${dat(PROV[c.at].ad)} vardı.`);if(c.h){S.viss[k][c.at]=(S.viss[k][c.at]||0)+1;if(hasA(k,'anketci'))S.kn[k][c.at]=1;note(k,{t:`📍 ${dat(PROV[c.at].ad)} vardın! Miting zamanı.`,fx:'arrive',re:1})}}
   const rg=(PI[c.p].m.regen||1)*regM(k)*(t-(c.enT||t))/15000;c.en=Math.min(100,c.en+rg);c.enT=t}
- while(t-S.aidT>=10*MIN){S.aidT+=10*MIN;const n=national();S.C.forEach((c,k)=>{if(n[k]>=.03)c.money+=Math.round(n[k]*120e3*aidM(k))})}
+ while(t-S.aidT>=10*MIN){S.aidT+=10*MIN;const n=national();S.C.forEach((c,k)=>{c.money+=Math.round((10e3+n[k]*140e3)*aidM(k))})}
  while(t-S.decT>=10*MIN){S.decT+=10*MIN;for(let i=0;i<NP;i++){const here=S.C.map(c=>!c.trip&&c.at===i);for(let k=0;k<S.C.length;k++)if(!here[k]){const d=.0012*(PI[S.C[k].p].m.decay||1)*decM(k),b=S.base[i][k];if(S.poll[i][k]>b)S.poll[i][k]=b+(S.poll[i][k]-b)*(1-d)}}}
  while(t-S.botT>=20e3){S.botT+=20e3;for(const k of BOTS())botStep(k);for(const k of HUM()){if(isAway(k)){awStart(k);if(Math.random()<.6)botStep(k,1)}else if(S.C[k].auto)awEnd(k)}}
  tickExt();tickExt2();checkLvl();S.last=t}
@@ -653,7 +653,7 @@ function kj(){const it=S.news.slice(0,8);const len=it.reduce((a,x)=>a+x.m.length
 /* ---- miting sahnesi ---- */
 function rallyScene(r){const c=me(),p=PI[c.p];const el=document.createElement('div');el.className='rscene';
  const crowd=Array.from({length:30},(_,j)=>{const row=j%3;const x=10+(j*13)%390+rnd(-3,3),y=152+row*16;const col=['#2a3350','#36406a','#1c2238'][row];return `<g class="cr" style="animation-delay:${rnd(0,.5).toFixed(2)}s"><circle cx="${x.toFixed(0)}" cy="${y}" r="7" fill="${col}"/><rect x="${(x-8).toFixed(0)}" y="${y+6}" width="16" height="40" rx="7" fill="${col}"/>${j%4===0?`<g class="fl" style="animation-delay:${rnd(0,.4).toFixed(2)}s;transform-origin:${(x+6).toFixed(0)}px ${y+8}px"><line x1="${(x+6).toFixed(0)}" y1="${y+8}" x2="${(x+14).toFixed(0)}" y2="${y-26}" stroke="#ddd" stroke-width="1.5"/><path d="M${(x+14).toFixed(0)} ${y-26} l20 5 l-20 9z" fill="${p.col}"/></g>`:''}</g>`}).join('');
- el.innerHTML=`<svg viewBox="0 0 400 240"><defs><radialGradient id="sp" cx="50%" cy="0%" r="85%"><stop offset="0" stop-color="#fff6c2" stop-opacity=".6"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="#0b1120"/><polygon points="170,0 230,0 310,150 90,150" fill="url(#sp)" class="spl"/><rect x="120" y="98" width="160" height="34" fill="#3a2a1a"/><rect x="110" y="92" width="180" height="8" fill="${p.col}"/><g class="spk"><circle cx="200" cy="58" r="12" fill="#f2c29b"/><rect x="186" y="70" width="28" height="24" rx="8" fill="${p.col}"/><line x1="200" y1="66" x2="215" y2="78" stroke="#222" stroke-width="2.5"/><circle cx="216" cy="79" r="3" fill="#222"/></g><text x="200" y="121" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="Nunito">${esc(PROV[c.at].ad.toLocaleUpperCase('tr'))} MİTİNGİ</text>${crowd}</svg><div class="rgot ${r.back?'dn':''}">+${(r.got*100).toFixed(1).replace('.',',')} puan</div><div class="rmsg">${r.back?'😬 Eleştirin ters tepti':r.hit?'🔥 Doğru konu, meydan coştu!':'📣 Miting tamamlandı'}</div>`;
+ el.innerHTML=`<svg viewBox="0 0 400 240"><defs><radialGradient id="sp" cx="50%" cy="0%" r="85%"><stop offset="0" stop-color="#fff6c2" stop-opacity=".6"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="#0b1120"/><polygon points="170,0 230,0 310,150 90,150" fill="url(#sp)" class="spl"/><rect x="120" y="98" width="160" height="34" fill="#3a2a1a"/><rect x="110" y="92" width="180" height="8" fill="${p.col}"/><g class="spk"><circle cx="200" cy="58" r="12" fill="#f2c29b"/><rect x="186" y="70" width="28" height="24" rx="8" fill="${p.col}"/><line x1="200" y1="66" x2="215" y2="78" stroke="#222" stroke-width="2.5"/><circle cx="216" cy="79" r="3" fill="#222"/></g><text x="200" y="121" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="Nunito">${esc(PROV[c.at].ad.toLocaleUpperCase('tr'))} MİTİNGİ</text>${crowd}</svg><div class="rgot ${r.back?'dn':''}">+${(r.got*100).toFixed(1).replace('.',',')} puan</div><div class="rmsg">${r.back?'😬 Eleştirin ters tepti':r.hit?'🔥 Doğru konu, meydan coştu!':'📣 Miting tamamlandı'}${r.kutu?`<div class="rmsg" style="font-size:14px">💰 Bağış kutusu: +${TLs(r.kutu)}</div>`:''}</div>`;
  document.body.appendChild(el);el.onclick=()=>el.remove();setTimeout(()=>el.classList.add('out'),2300);setTimeout(()=>el.remove(),2700)}
 
 /* ---- başlangıç (senaryolu) ---- */
@@ -1184,6 +1184,25 @@ Object.assign(A,{ayar:()=>sheet(ayarHtml()),snd:()=>sheet(ayarHtml()),
 /* mitingde parti marşı */
 const _rallyScene=rallyScene;rallyScene=function(r){_rallyScene(r);if(S)jingle(me().p,.06)};
 document.addEventListener('click',()=>{if(MUS&&!musIv&&S&&ME>=0)bgMusic(true)},{once:false,capture:true});
+
+/* ---- ekonomi: kasa raporu + parti merkezinden acil destek ---- */
+const ACIL_AMT=500e3,ACIL_CD=4*HR,ACIL_MIN=250e3;
+function kasaOf(k){const c=S.C[k],n=national()[k];const haz=Math.round((10e3+n*140e3)*aidM(k))*6;const san=12e3*(perkCount(k).ind||0)*6;
+ const dan=(c.adv||[]).reduce((a,id)=>a+AI_[id].up,0)/24,arc=(c.veh||[]).reduce((a,v)=>a+VI[v.id].up,0)/24,tem=(S.reps||[]).filter(r=>r.k===k).length*REP_UP/24;
+ return {haz,san,dan,arc,tem,net:haz+san-dan-arc-tem}}
+OPS.acil=k=>{const c=S.C[k];if(!S.acil)S.acil={};if(c.money>=ACIL_MIN)return {t:'Kasada yeterince para var, destek verilmedi'};if(S.acil[k]>NOW())return {t:'Parti merkezi az önce destek verdi'};
+ c.money+=ACIL_AMT;S.acil[k]=NOW()+ACIL_CD;news(`🏦 ${c.n} parti merkezinden acil kampanya desteği aldı.`);return {t:`🏦 Parti merkezi ${TLs(ACIL_AMT)} gönderdi!`,fx:'cheer'}};
+A.acil=()=>act('acil');
+function kasaCard(){const c=me(),r=kasaOf(ME);const cd=S.acil&&S.acil[ME]>NOW()?S.acil[ME]-NOW():0;const low=c.money<ACIL_MIN;
+ const ln=(e,l,v)=>v?`<div class="row sp xs"><span>${e} ${l}</span><b style="color:${v>0?'#5fd38d':'#ff7b7b'}">${v>0?'+':'−'}${TLs(Math.abs(v))}</b></div>`:'';
+ return `<div class="card"><b>💰 Kasa raporu</b> <span class="xs mute">(saatlik sabit gelir-gider)</span>
+ <div style="margin-top:6px">${ln('🏦','Hazine yardımı',r.haz)}${ln('🏭','Sanayi illeri',r.san)}${ln('👥','Danışman maaşları',-r.dan)}${ln('🚌','Araç bakım',-r.arc)}${ln('🎗️','Temsilci maaşları',-r.tem)}
+ <div class="row sp sm" style="border-top:1px solid #ffffff22;margin-top:4px;padding-top:4px"><span>Net</span><b style="color:${r.net>=0?'#5fd38d':'#ff7b7b'}">${r.net>=0?'+':'−'}${TLs(Math.abs(r.net))} / saat</b></div></div>
+ <div class="xs mute" style="margin-top:4px">💡 Her mitingde bağış kutusu da para toplar. Oyun ne kadar yüksekse kutu o kadar dolar. Bağış yemeği her ilde saatte bir yapılabilir.</div>
+ ${low?`<button class="btn sm" style="margin-top:8px" data-a="acil" ${cd?'disabled':''}>${cd?`🏦 Acil destek ${dur(cd)} sonra`:`🏦 Parti merkezinden acil destek iste (+${TLs(ACIL_AMT)})`}</button>`:''}</div>`}
+{const _o=viewOda;viewOda=function(){const h=_o();const m='<div class="card rank"';return h.includes(m)?h.replace(m,kasaCard()+m):h+kasaCard()}}
+/* bot da sıkışırsa destek alır */
+{const _b=botStep;botStep=function(k,w){const c=S.C[k];if(c.money<ACIL_MIN&&!(S.acil&&S.acil[k]>NOW()))OPS.acil(k);return _b(k,w)}}
 
 /* ---- döngü ---- */
 S=load();if(S){ensureExt();seenN=S.nseq||0;catchUp()}render();if(typeof mpBoot==='function')mpBoot();
