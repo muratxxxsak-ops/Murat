@@ -262,7 +262,7 @@ function todos0(){const c=me(),L=[];const n=national();
  if(!c.trip&&kn(c.at)&&!S.build.some(b=>b.i===c.at))L.push(['🏗️',`${PROV[c.at].ad} halkı ${S.req[c.at].e} ${S.req[c.at].n} istiyor (${TLs(S.req[c.at].cost)})`,'tab','il']);
  for(const v of c.veh)if(v.dur<50)L.push(['🔧',`${VI[v.id].ad} bakım istiyor (%${Math.round(v.dur)})`,'tab','konvoy']);
  const next=VEH.find(v=>!own(c,v.id)&&n[ME]>=v.req&&c.money>=v.price);if(next)L.push(['🛒',`Yeni araç alabilirsin: ${next.e} ${next.ad}`,'tab','konvoy']);
- const rp=RIV().find(x=>x.prep);if(rp&&!(S.cd[ME+'yol']>NOW()))L.push(['⏳',`${rp.n} ${dur(rp.prep.t-NOW())} sonra ${dat(PROV[rp.prep.to].ad)} yola çıkacak. Yol kesme ekibi gönder!`,'sabotaj','']);const rv=RIV().filter(x=>x.trip);if(rv.length&&!(S.cd[ME+'yol']>NOW()))L.push(['🕵️',`${rv[ME].n} yolda (${PROV[rv[ME].trip.to].ad}). Sabotaj fırsatı!`,'sabotaj','']);
+ const rp=RIV().find(x=>x.prep);if(rp&&!(S.cd[ME+'yol']>NOW()))L.push(['⏳',`${rp.n} ${dur(rp.prep.t-NOW())} sonra ${dat(PROV[rp.prep.to].ad)} yola çıkacak. Yol kesme ekibi gönder!`,'sabotaj','']);const rv=RIV().filter(x=>x.trip);if(rv.length&&!(S.cd[ME+'yol']>NOW()))L.push(['🕵️',`${rv[0].n} yolda (${PROV[rv[0].trip.to].ad}). Sabotaj fırsatı!`,'sabotaj','']);
  const close=[...Array(NP).keys()].filter(j=>margin(j)<.03&&VOT[j]>1e6&&leader(j)!==ME).sort((a,b)=>VOT[b]-VOT[a])[0];if(close!=null)L.push(['⚖️',`${PROV[close].ad} kıl payı: oraya gitmeye değer`,'selP',String(close)]);
  if(c.en<30&&!c.trip)L.push(['😴','Enerjin düşük; dinlenirken başka ile yola çıkabilirsin','tab','harita']);
  return L}
