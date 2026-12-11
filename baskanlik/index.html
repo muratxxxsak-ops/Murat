@@ -1729,7 +1729,7 @@ function odaSimplify(h){const T=document.createElement('div');T.innerHTML=h;cons
 {const _o=viewOda;viewOda=function(){const _td=todos;let all=[];try{all=_td()}catch(e){}todos=function(){const L=all.slice(0,3);if(all.length>3)L.push(['📋',`Tümünü gör (${all.length})`,'todoOpen','']);return L};let h;try{h=_o()}finally{todos=_td}try{return odaSimplify(h)}catch(e){console.error(e);return h}}}
 
 /* zaman geri kaydıysa (çift otomatik duraklatma) onar; bozuk enerjiyi düzelt */
-function healTime(){if(!S||!S.C)return;const t=NOW();if(S.last&&t<S.last-5000){S.pz=(S.pz||0)-(S.last-NOW())}const n=NOW();for(const c of S.C){if(!c)continue;if(!(c.en>=0)||c.en>100)c.en=Math.max(0,Math.min(100,isFinite(c.en)&&c.en>0?c.en:60));if(c.enT&&c.enT>n)c.enT=n}}
+function healTime(){if(!S||!S.C||CATCH)return;const t=NOW();if(S.last&&t<S.last-5000&&!S.paused){S.pz=(S.pz||0)-(S.last-NOW())}const n=NOW();for(const c of S.C){if(!c)continue;if(!(c.en>=0)||c.en>100)c.en=Math.max(0,Math.min(100,isFinite(c.en)&&c.en>0?c.en:60));if(c.enT&&c.enT>n)c.enT=n}}
 {const _e=ensureExt;ensureExt=function(){_e();try{healTime()}catch(e){}}}
 {const _t=tick;tick=function(){try{healTime()}catch(e){}_t()}}
 /* tek seferlik telafi: oda 6723 zaman hatası */
@@ -1748,7 +1748,7 @@ const mmss=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/HR),m=Math.floor(ms%HR/M
 {const _p=pendDec;pendDec=function(){const L=_p();try{const t=NOW();for(const tm of (S.teams||[])){if(tm.k!==ME||tm.type!=='yol')continue;const r=S.C[tm.tgt];const ra=r&&r.trip&&r.trip.to===tm.to?r.trip.t1:r&&r.prep&&r.prep.to===tm.to?null:null;
  const win=ra==null||tm.t1<=ra;L.push({e:'🚧',c:'tm'+(win?'':' late'),t:`Ekip → ${PROV[tm.to].ad} · ${mmss(tm.t1-t)}`,s:ra?`${r.n} varışı ${mmss(ra-t)} ${win?'✅ yetişiyor':'❌ geç kalıyor'}`:`${r?r.n:'Rakip'} henüz yola çıkmadı`,a:'sabotaj'})}}catch(e){}return L}}
 /* sürüm kontrolü: yeni sürüm yayınlanınca haber ver */
-const VER='11.12 21:08';
+const VER='11.12 21:23';
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&!$('#newver')){const b=document.createElement('button');b.id='newver';b.textContent='🆕 Yeni sürüm hazır · dokun, güncelle';b.onclick=()=>{location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}}catch(e){}}
 setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 {const _a=ayarHtml;ayarHtml=function(){return _a()+`<div class="xs mute" style="text-align:center;margin-top:10px">Sürüm ${VER}</div>`}}
@@ -1757,7 +1757,7 @@ setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('
 /* tek seferlik hediye 2: oda 6723, tüm oyunculara +3 milyon */
 {const _t=tick;tick=function(){_t();try{if(MP&&String(MP.code)==='6723'&&isHolder()&&!S.gift3&&!S.lobby){S.gift3=1;for(const k of HUM()){S.C[k].money+=3e6;note(k,{t:'🎁 Hediye: kasana 3 milyon ₺ eklendi!',fx:'cheer'})}news('🎁 Parti merkezinden adaylara 3 milyon ₺ destek!')}}catch(e){}}}
 /* oda 6723: seçime 1 gün kalsın ve zaman 3 kat hızlı aksın */
-{const _t=tick;tick=function(){try{if(S&&S.tx>1&&(!MP||isHolder())){const now=Date.now();if(S.paused||S.lobby||S.done)S.txL=0;else{if(S.txL){const dt=Math.min(5000,Math.max(0,now-S.txL));S.pz=(S.pz||0)-dt*(S.tx-1)}S.txL=now}}}catch(e){}_t();
+{const _t=tick;tick=function(){try{if(S&&S.tx>1&&!CATCH&&(!MP||isHolder())){const now=Date.now();if(S.paused||S.lobby||S.done)S.txL=0;else{if(S.txL){const dt=Math.min(5000,Math.max(0,now-S.txL));S.pz=(S.pz||0)-dt*(S.tx-1)}S.txL=now}}}catch(e){}_t();
  try{if(MP&&String(MP.code)==='6723'&&isHolder()&&!S.fix3&&!S.lobby&&!S.done&&!S.pres&&!S.fin){S.fix3=1;const t=NOW();S.end=t+DAYR;(S.deb||[]).forEach((d,i)=>{if(!d.done&&d.t>t)d.t=t+(i===0?4*HR:16*HR)});S.tx=3;S.txL=Date.now();news('⏩ Seçime 1 gün kaldı! Zaman artık 3 kat hızlı akıyor.');for(const k of HUM())note(k,{t:'⏩ Seçime 1 gün kaldı · oyun saati 3 kat hızlı',fx:'alarm'})}}catch(e){}}}
 {const _c=clkTxt;clkTxt=function(){const h=_c();return S&&S.tx>1&&!S.lobby&&!S.done?h+` <b style="color:#f2b705">⏩×${S.tx}</b>`:h}}
 /* tek seferlik: oda 6723, Murat Yakamoz +7 milyon */
@@ -1997,6 +1997,12 @@ setInterval(()=>{try{const gc=$('#gCar');if(!gc||document.hidden)return;let ge=$
 const camIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('camoff',!e.isIntersecting))):null;
 setInterval(()=>{if(!camIO)return;document.querySelectorAll('.camw:not([data-io])').forEach(el=>{el.dataset.io=1;camIO.observe(el)})},700);
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('bghid',document.hidden));
+
+/* düzeltme: kaçırılan süreyi işlerken sahte saat gerçek saat cinsinden ilerlesin (duraklatma süresi geri gelmesin) */
+function catchUp(){if(!S)return;if(S.paused||S.lobby){tick();return}const pz=S.pz||0;const span=NOW()-S.last;if(span>30e3&&S.last){CATCH=true;const realNow=Date.now;const end=realNow();let fake=S.last+pz;Date.now=()=>fake;try{while(fake<end){fake=Math.min(end,fake+20e3);tick()}}finally{Date.now=realNow;CATCH=false}}tick()}
+/* ses: hatalı değerlerde sessizce geç, oyunu bozmasın */
+{const _b=beep;beep=function(f,d,...r){try{if(!isFinite(f)||!isFinite(d)||f<=0||d<=0)return;if(r[1]!=null&&!isFinite(r[1]))r[1]=0;if(r[0]!=null&&!(r[0]>0))r[0]=.05;_b(f,d,...r)}catch(e){}}}
+{const _n=noise;noise=function(d,v,fq){try{if(!(d>0)||!(v>0)||!(fq>0))return;_n(d,v,fq)}catch(e){}}}
 
 /* ---- döngü ---- */
 S=load();if(S){ensureExt();seenN=S.nseq||0;catchUp()}render();if(typeof mpBoot==='function')mpBoot();
