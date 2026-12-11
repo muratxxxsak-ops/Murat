@@ -280,7 +280,7 @@ function startTrip(k){const c=S.C[k],pr=c.prep;c.prep=null;c.fly=pr.fly;const to
 /* ---------- zaman ---------- */
 function tick(){const t=NOW();
  for(const [k,c] of S.C.entries()){if(c.prep&&t>=c.prep.t)startTrip(k);if(c.trip&&t>=c.trip.t1){c.at=c.trip.to;c.trip=null;news(`📍 ${c.n} ${dat(PROV[c.at].ad)} vardı.`);if(c.h){S.viss[k][c.at]=(S.viss[k][c.at]||0)+1;if(hasA(k,'anketci'))S.kn[k][c.at]=1;note(k,{t:`📍 ${dat(PROV[c.at].ad)} vardın! Miting zamanı.`,fx:'arrive',re:1})}}
-  const rg=(PI[c.p].m.regen||1)*regM(k)*(t-(c.enT||t))/(FAST()?3300:10000)*(c.trip?3:1);c.en=Math.min(100,c.en+rg);c.enT=t}
+  const rg=(PI[c.p].m.regen||1)*regM(k)*(t-(c.enT||t))/(FAST()?3300:10000)*(c.trip?3:1);c.en=Math.max(0,Math.min(100,c.en+Math.max(0,rg)));c.enT=t}
  while(t-S.aidT>=10*MIN){S.aidT+=10*MIN;const n=national();S.C.forEach((c,k)=>{c.money+=Math.round((10e3+n[k]*140e3)*aidM(k)*(FAST()?4:1))})}
  while(t-S.decT>=10*MIN){S.decT+=10*MIN;for(let i=0;i<NP;i++){const here=S.C.map(c=>!c.trip&&c.at===i);for(let k=0;k<S.C.length;k++)if(!here[k]){const d=.0012*(FAST()?4:1)*(PI[S.C[k].p].m.decay||1)*decM(k),b=S.base[i][k];if(S.poll[i][k]>b)S.poll[i][k]=b+(S.poll[i][k]-b)*(1-d)}}}
  while(t-S.botT>=20e3){S.botT+=20e3;for(const k of BOTS())botStep(k);for(const k of HUM()){if(isAway(k)){awStart(k);if(Math.random()<.6)botStep(k,1)}else if(S.C[k].auto)awEnd(k)}}
@@ -989,7 +989,7 @@ async function mpEnter(code,holder){MP={code,holder:!!holder,uid:FU.uid};remembe
 async function leaseTick(){if(!MP||!FDB||!FU)return;const ref=roomRef(MP.code);let mine=false,fresh=null,others=false,rt=0;
  try{await FDB.runTransaction(async tx=>{const d=await tx.get(ref);if(!d.exists)return;const R=d.data();const L=R.lease||{};const now=Date.now();
   const on=R.on||{};MP.on=on;others=Object.keys(on).some(u=>u!==FU.uid&&now-on[u]<70e3);const up={['on.'+FU.uid]:now};if(L.uid===FU.uid||!L.until||L.until<now){mine=true;if(L.uid!==FU.uid){fresh=R.s;rt=R.t||0}up.lease={uid:FU.uid,until:now+30e3}}tx.update(ref,up)})}catch(e){mine=false;MP.netErr=1;netBadge();return}MP.netErr=0;if(mine)MP.leaseUntil=Date.now()+28e3;
- if(mine&&!MP.holder){MP.holder=true;if(fresh){S=JSON.parse(fresh);ensureExt();ME=S.C.findIndex(c=>c.uid===FU.uid);if(!others&&!S.paused&&S.last){const gap=NOW()-S.last;if(gap>60e3){S.pz=(S.pz||0)+gap;news('▶️ Oyuncular döndü, kampanya kaldığı yerden sürüyor.')}}}catchUp();listenCmds();mpDirty(true);if(ME>=0)render()}
+ if(mine&&!MP.holder){MP.holder=true;if(fresh){S=JSON.parse(fresh);ensureExt();ME=S.C.findIndex(c=>c.uid===FU.uid);if(!others&&!S.paused&&S.last){const gap=NOW()-S.last;if(gap>60e3){S.pz=(S.pz||0)+gap;S.last=NOW();news('▶️ Oyuncular döndü, kampanya kaldığı yerden sürüyor.')}}}catchUp();listenCmds();mpDirty(true);if(ME>=0)render()}
  else if(!mine&&MP.holder){dropHold()}
  if(MP.holder&&!cmdUnsub)listenCmds();holderBadge()}
 function listenCmds(){if(cmdUnsub)cmdUnsub();cmdUnsub=roomRef(MP.code).collection('cmds').orderBy('t').onSnapshot(sn=>{let ch=false;sn.docChanges().forEach(x=>{if(x.type!=='added')return;const c=x.doc.data();x.doc.ref.delete().catch(()=>{});if(!MP.holder)return;
@@ -1687,6 +1687,13 @@ function odaSimplify(h){const T=document.createElement('div');T.innerHTML=h;cons
  const gq=box.querySelector('.gq')||box.querySelector('.list');if(gq)gq.insertAdjacentHTML('beforebegin',heroCard());
  return T.innerHTML}
 {const _o=viewOda;viewOda=function(){const _td=todos;let all=[];try{all=_td()}catch(e){}todos=function(){const L=all.slice(0,3);if(all.length>3)L.push(['📋',`Tümünü gör (${all.length})`,'todoOpen','']);return L};let h;try{h=_o()}finally{todos=_td}try{return odaSimplify(h)}catch(e){console.error(e);return h}}}
+
+/* zaman geri kaydıysa (çift otomatik duraklatma) onar; bozuk enerjiyi düzelt */
+function healTime(){if(!S||!S.C)return;const t=NOW();if(S.last&&t<S.last-5000){S.pz=(S.pz||0)-(S.last-NOW())}const n=NOW();for(const c of S.C){if(!c)continue;if(!(c.en>=0)||c.en>100)c.en=Math.max(0,Math.min(100,isFinite(c.en)&&c.en>0?c.en:60));if(c.enT&&c.enT>n)c.enT=n}}
+{const _e=ensureExt;ensureExt=function(){_e();try{healTime()}catch(e){}}}
+{const _t=tick;tick=function(){try{healTime()}catch(e){}_t()}}
+/* tek seferlik telafi: oda 6723 zaman hatası */
+{const _t=tick;tick=function(){_t();try{if(MP&&String(MP.code)==='6723'&&isHolder()&&!S.fix6723){const c=S.C.find(x=>x&&x.h&&/^baran/i.test(x.n));if(c){if(c.money<1.5e6)c.money=1.5e6;S.fix6723=1;note(S.C.indexOf(c),{t:'🔧 Hata telafisi: paran 1,5 milyona geri getirildi, enerjin onarıldı',fx:'cheer'})}}}catch(e){}}}
 
 /* ---- döngü ---- */
 S=load();if(S){ensureExt();seenN=S.nseq||0;catchUp()}render();if(typeof mpBoot==='function')mpBoot();
