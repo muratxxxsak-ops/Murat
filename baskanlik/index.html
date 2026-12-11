@@ -1492,9 +1492,9 @@ function gqDay(){return Math.floor((NOW()-S.t0)/(S.fast?30*MIN:DAYR))}
 function gqOf(k){if(!S.gq)S.gq={};const d=gqDay();let g=S.gq[k];if(!g||g.d!==d){const q=GQ[(d*7+k*3+hsh(String(S.t0)))%GQ.length];g=S.gq[k]={d,id:q.id,n:0,set:[],done:0}}return g}
 function gqAdd(k,id,v,key){if(!S.C[k]||!S.C[k].h||S.lobby)return;const g=gqOf(k);if(g.id!==id||g.done)return;if(key!=null){if(g.set.includes(key))return;g.set.push(key)}g.n+=v||1;const q=GQ.find(x=>x.id===id);
  if(g.n>=q.n){g.done=1;S.C[k].money+=q.r;S.C[k].xp+=40;note(k,{t:`🎯 Günün görevi tamam! +${TLs(q.r)}`,fx:'cheer'});news(`🎯 ${S.C[k].n} günün görevini tamamladı.`)}}
-{const _r=doRally;doRally=function(k,t,tn,q,big){const r=_r(k,t,tn,q,big);if(r){gqAdd(k,'ral',1,S.C[k].at)}return r}}
-{const _d=doDonate;doDonate=function(k){const r=_d(k);if(r&&r.amt)gqAdd(k,'don',1,S.C[k].at);return r}}
-{const _c=doChat;doChat=function(k){const r=_c(k);if(r)gqAdd(k,'chat',1);return r}}
+{const _r=doRally;doRally=function(k,t,tn,q,big){const r=_r(k,t,tn,q,big);if(r){try{gqAdd(k,'ral',1,S.C[k].at)}catch(e){}}return r}}
+{const _d=doDonate;doDonate=function(k){const r=_d(k);if(r&&r.amt)try{gqAdd(k,'don',1,S.C[k].at)}catch(e){}return r}}
+{const _c=doChat;doChat=function(k){const r=_c(k);if(r)try{gqAdd(k,'chat',1)}catch(e){}return r}}
 OPS.gqOk=(k,a)=>{gqAdd(k,'ok',Math.max(0,Math.min(10,+a.n||0)));return null};
 {const _f=salFinish;salFinish=function(){if(SAL&&SAL.ok)act('gqOk',{n:SAL.ok});_f()}}
 function gqCard(){if(!S||S.lobby||S.done||ME<0)return '';const g=gqOf(ME),q=GQ.find(x=>x.id===g.id);const p=Math.min(1,g.n/q.n);const left=(S.t0+(g.d+1)*(S.fast?30*MIN:DAYR))-NOW();
@@ -1649,7 +1649,7 @@ function bdgCard(){if(!S||!S.sts||!S.sts[ME])return '';const have=(S.bdg&&S.bdg[
 {const _o=viewOda;viewOda=function(){const h=_o();const m='<div class="card rank"';const c=bdgCard();return h.includes(m)?h.replace(m,c+m):h+c}}
 /* sayaçlar */
 {const _r=OPS.rally;OPS.rally=(k,a)=>{const r=_r(k,a);if(r&&r.scene&&S.sts[k]){if(a.big)S.sts[k].big=(S.sts[k].big||0)+1;if(a.n>=3&&a.ok===a.n)S.sts[k].perf=(S.sts[k].perf||0)+1}return r}}
-{const _g=gqAdd;gqAdd=function(k,id,v,key){const was=S.gq&&S.gq[k]&&S.gq[k].done;_g(k,id,v,key);if(!was&&S.gq[k]&&S.gq[k].done&&S.sts[k])S.sts[k].gq=(S.sts[k].gq||0)+1}}
+{const _g=gqAdd;gqAdd=function(k,id,v,key){try{const was=S.gq&&S.gq[k]&&S.gq[k].done;_g(k,id,v,key);const g=S.gq&&S.gq[k];if(!was&&g&&g.done&&S.sts&&S.sts[k])S.sts[k].gq=(S.sts[k].gq||0)+1}catch(e){console.error(e)}}}
 {const _e=krzEnd;krzEnd=function(){const Z=S.krz;if(Z){const K=KRZ[Z.id];for(const k of HUM()){const j=Z.ch[k];if(j!=null&&K.o[j][1]>0&&S.sts[k])S.sts[k].krz=(S.sts[k].krz||0)+1}}_e()}}
 /* salon: kaç doğru bilgisini de gönder + slogan */
 {const _f=salFinish;salFinish=function(){if(!SAL){_f();return}const _a=act;act=function(op,a){if(op==='rally'&&a){a.ok=SAL.ok;a.n=SAL.qs.length}return _a(op,a)};try{_f()}finally{act=_a}}}
