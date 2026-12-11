@@ -1778,7 +1778,7 @@ const mmss=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/HR),m=Math.floor(ms%HR/M
 {const _p=pendDec;pendDec=function(){const L=_p();try{const t=NOW();for(const tm of (S.teams||[])){if(tm.k!==ME||tm.type!=='yol')continue;const r=S.C[tm.tgt];const ra=r&&r.trip&&r.trip.to===tm.to?r.trip.t1:r&&r.prep&&r.prep.to===tm.to?null:null;
  const win=ra==null||tm.t1<=ra;L.push({e:'🚧',c:'tm'+(win?'':' late'),t:`Ekip → ${PROV[tm.to].ad} · ${mmss(tm.t1-t)}`,s:ra?`${r.n} varışı ${mmss(ra-t)} ${win?'✅ yetişiyor':'❌ geç kalıyor'}`:`${r?r.n:'Rakip'} henüz yola çıkmadı`,a:'sabotaj'})}}catch(e){}return L}}
 /* sürüm kontrolü: yeni sürüm yayınlanınca haber ver */
-const VER='12.12 02:48';
+const VER='12.12 02:50';
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&!$('#newver')){const b=document.createElement('button');b.id='newver';b.textContent='🆕 Yeni sürüm hazır · dokun, güncelle';b.onclick=()=>{location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}}catch(e){}}
 setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 {const _a=ayarHtml;ayarHtml=function(){return _a()+`<div class="xs mute" style="text-align:center;margin-top:10px">Sürüm ${VER}</div>`}}
@@ -2098,7 +2098,7 @@ const RELNOTES=`<h2>🆕 Yenilikler</h2><div class="card list" style="font-size:
 <div class="li">📬 <span class="grow"><b>Toplu bildirimler:</b> sol altta en fazla 3 kutu; fazlası "+N" ile tek yerde. Etkinlik artık üst çubukta küçük bir rozet.</span></div>
 <div class="li">🧭 <span class="grow"><b>Üst çubuk</b> küçük ekranlara sığacak şekilde yeniden düzenlendi.</span></div>
 <div class="li">🎓 <span class="grow"><b>Rehber:</b> yeni oyuncular için kısa tanıtım (Ayarlar'dan tekrar açılabilir).</span></div>
-<div class="li">🛠️ <span class="grow">Uzun testlerle bulunan hatalar düzeltildi.</span></div></div><button class="btn" data-a="close" style="width:100%">👍 Tamam</button>`;
+<div class="li">🎤 <span class="grow"><b>Miting soruları 108'e çıktı</b> ve yakında sorulanlar tekrar gelmiyor.</span></div><div class="li">💬 <span class="grow"><b>Rakipler atışıyor:</b> son dakika şeridine adayların laf sokmaları düşüyor.</span></div><div class="li">🛠️ <span class="grow">Uzun testlerle bulunan hatalar düzeltildi (seçim gecesi, ses, duraklatma).</span></div></div><button class="btn" data-a="close" style="width:100%">👍 Tamam</button>`;
 A.relNotes=()=>sheet(RELNOTES);
 setInterval(()=>{try{if(S&&ME>=0&&!S.lobby&&localStorage.getItem('bsk_tut')&&localStorage.getItem('bsk_rel')!=='7.0'&&!$('#sheet.on')&&!$('#salon.on')&&!$('#paper.on')&&!$('#night')){localStorage.setItem('bsk_rel','7.0');sheet(RELNOTES)}}catch(e){}},5000);
 
@@ -2129,6 +2129,12 @@ function salQs(t,i,n){let seen=[];try{seen=JSON.parse(localStorage.getItem('bsk_
  else{take(SORU[t],3);for(const x of city)take(SORU[x],2);take(SORUG,3)}
  take(SORUG,n-out.length);const res=shuf(out).slice(0,n);seen=[...seen.filter(q=>!res.some(r=>r[0]===q)),...res.map(r=>r[0])].slice(-60);try{localStorage.setItem('bsk_qseen',JSON.stringify(seen))}catch(e){}
  return res.map(q=>({q:q[0],who:SORAN[rint(SORAN.length)],o:shuf([{x:q[1],v:1},{x:q[2],v:0},{x:q[3],v:-1}])}))}
+/* botların atışmaları: haber şeridine renk katsın */
+const BANT=[(a,b,i)=>`💬 ${a}: "${PROV[i].ad} bizimdir, kimse heveslenmesin!"`,(a,b)=>`💬 ${a}: "${b} sadece vaat ediyor, biz iş yapıyoruz!"`,(a,b)=>`💬 ${a}: "Anketlere bakmayın, sandıkta görüşürüz!"`,(a,b,i)=>`💬 ${a}: "${loc(PROV[i].ad)} halk bize kucak açtı!"`,(a,b)=>`💬 ${a}: "${gen(b)} otobüsü bizim tozumuzu yutacak!"`,(a,b)=>`💬 ${a}: "Bu seçim değişim seçimi olacak!"`,(a,b)=>`💬 ${a}: "${b} tartışmadan kaçıyor!"`,(a,b,i)=>`💬 ${a}: "Bir sonraki durağımız ${PROV[i].ad}, hazır olun!"`];
+function bantTick(){if(!S||S.lobby||S.done||S.pres)return;const t=NOW();if(!S.bantT){S.bantT=t+(S.fast?rnd(3,6)*MIN:rnd(15,30)*MIN);return}if(t<S.bantT)return;S.bantT=t+(S.fast?rnd(4,8)*MIN:rnd(20,45)*MIN);
+ const bots=IDX().filter(k=>!S.C[k].h&&!S.C[k].out);if(!bots.length)return;const a=bots[rint(bots.length)];const others=IDX().filter(k=>k!==a&&!S.C[k].out);const b=others[rint(others.length)];const i=S.C[a].trip?S.C[a].trip.to:S.C[a].at;
+ news(BANT[rint(BANT.length)](S.C[a].n,S.C[b].n,i))}
+{const _t=tick;tick=function(){_t();try{if(!CATCH)bantTick()}catch(e){}}}
 
 /* ---- döngü ---- */
 S=load();if(S){ensureExt();seenN=S.nseq||0;catchUp()}render();if(typeof mpBoot==='function')mpBoot();
