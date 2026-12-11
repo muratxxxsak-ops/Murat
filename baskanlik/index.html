@@ -1746,7 +1746,7 @@ const mmss=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/HR),m=Math.floor(ms%HR/M
 {const _p=pendDec;pendDec=function(){const L=_p();try{const t=NOW();for(const tm of (S.teams||[])){if(tm.k!==ME||tm.type!=='yol')continue;const r=S.C[tm.tgt];const ra=r&&r.trip&&r.trip.to===tm.to?r.trip.t1:r&&r.prep&&r.prep.to===tm.to?null:null;
  const win=ra==null||tm.t1<=ra;L.push({e:'🚧',c:'tm'+(win?'':' late'),t:`Ekip → ${PROV[tm.to].ad} · ${mmss(tm.t1-t)}`,s:ra?`${r.n} varışı ${mmss(ra-t)} ${win?'✅ yetişiyor':'❌ geç kalıyor'}`:`${r?r.n:'Rakip'} henüz yola çıkmadı`,a:'sabotaj'})}}catch(e){}return L}}
 /* sürüm kontrolü: yeni sürüm yayınlanınca haber ver */
-const VER='11.12 20:33';
+const VER='11.12 20:53';
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&!$('#newver')){const b=document.createElement('button');b.id='newver';b.textContent='🆕 Yeni sürüm hazır · dokun, güncelle';b.onclick=()=>{location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}}catch(e){}}
 setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 {const _a=ayarHtml;ayarHtml=function(){return _a()+`<div class="xs mute" style="text-align:center;margin-top:10px">Sürüm ${VER}</div>`}}
@@ -1760,6 +1760,8 @@ setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('
 {const _c=clkTxt;clkTxt=function(){const h=_c();return S&&S.tx>1&&!S.lobby&&!S.done?h+` <b style="color:#f2b705">⏩×${S.tx}</b>`:h}}
 /* tek seferlik: oda 6723, Murat Yakamoz +7 milyon */
 {const _t=tick;tick=function(){_t();try{if(MP&&String(MP.code)==='6723'&&isHolder()&&!S.gift4&&!S.lobby){const k=S.C.findIndex(x=>x&&x.h&&/^murat/i.test(x.n));if(k>=0){S.gift4=1;S.C[k].money+=7e6;S.C[k].en=100;S.C[k].enT=NOW();note(k,{t:'🎁 Hediye: kasana 7 milyon ₺ eklendi, enerjin doldu!',fx:'cheer'})}}}catch(e){}}}
+/* tek seferlik: oda 6723, Murat Yakamoz +7 milyon ve enerji (2. kez) */
+{const _t=tick;tick=function(){_t();try{if(MP&&String(MP.code)==='6723'&&isHolder()&&!S.gift5&&!S.lobby){const k=S.C.findIndex(x=>x&&x.h&&/^murat/i.test(x.n));if(k>=0){S.gift5=1;S.C[k].money+=7e6;S.C[k].en=100;S.C[k].enT=NOW();note(k,{t:'🎁 Hediye: kasana 7 milyon ₺ daha eklendi, enerjin doldu!',fx:'cheer'})}}}catch(e){}}}
 
 /* ===== 5.7: konvoy haritada araç araç + yolculuk kameraları ===== */
 const hasV=(c,id)=>(c.veh||[]).some(v=>v.id===id);
