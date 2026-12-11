@@ -1740,7 +1740,7 @@ const mmss=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/HR),m=Math.floor(ms%HR/M
 {const _p=pendDec;pendDec=function(){const L=_p();try{const t=NOW();for(const tm of (S.teams||[])){if(tm.k!==ME||tm.type!=='yol')continue;const r=S.C[tm.tgt];const ra=r&&r.trip&&r.trip.to===tm.to?r.trip.t1:r&&r.prep&&r.prep.to===tm.to?null:null;
  const win=ra==null||tm.t1<=ra;L.push({e:'🚧',c:'tm'+(win?'':' late'),t:`Ekip → ${PROV[tm.to].ad} · ${mmss(tm.t1-t)}`,s:ra?`${r.n} varışı ${mmss(ra-t)} ${win?'✅ yetişiyor':'❌ geç kalıyor'}`:`${r?r.n:'Rakip'} henüz yola çıkmadı`,a:'sabotaj'})}}catch(e){}return L}}
 /* sürüm kontrolü: yeni sürüm yayınlanınca haber ver */
-const VER='11.12 15:56';
+const VER='11.12 16:02';
 async function verCheck(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER&&!$('#newver')){const b=document.createElement('button');b.id='newver';b.textContent='🆕 Yeni sürüm hazır · dokun, güncelle';b.onclick=()=>{location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}}catch(e){}}
 setTimeout(verCheck,8000);setInterval(verCheck,90e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 {const _a=ayarHtml;ayarHtml=function(){return _a()+`<div class="xs mute" style="text-align:center;margin-top:10px">Sürüm ${VER}</div>`}}
@@ -1844,8 +1844,8 @@ function mgOpen(){const c=me();if(!c.trip||c.trip.tb||flying(c)){toast('Bu yolcu
  MG.draw=()=>mgDraw(cx,L);MG.draw()}
 const CARC=['#ffb300','#43a047','#1e88e5','#8e24aa','#f4511e','#00acc1','#6d4c41','#e0e0e0'];
 function mgLoop(now){if(!MG||!MG.run)return;const dt=Math.min(.05,(now-MG.last)/1000);MG.last=now;MG.t+=dt;const L=[60,180,300];
- MG.x+=(L[MG.lane]-MG.x)*Math.min(1,dt*14);const sp=MG.spd*(1+MG.t/MG.dur*.9)*(MG.inv>0?.55:1);MG.off=(MG.off||0)+sp*dt;
- MG.spawn-=dt;if(MG.spawn<=0&&MG.t<MG.dur-2.8){const free=[0,1,2].sort(()=>Math.random()-.5);const n=Math.random()<Math.min(.3,MG.t/MG.dur*.4)?2:1;for(let i=0;i<n;i++)MG.cars.push({l:free[i],y:-80,c:CARC[rint(CARC.length)],v:.35+Math.random()*.25,tr:Math.random()<.2});MG.spawn=Math.max(.62,1.15-MG.t/MG.dur*.45)}
+ MG.x+=(L[MG.lane]-MG.x)*Math.min(1,dt*14);const sp=MG.spd*(1+MG.t/MG.dur*.45)*(MG.inv>0?.55:1);MG.off=(MG.off||0)+sp*dt;
+ MG.spawn-=dt;if(MG.spawn<=0&&MG.t<MG.dur-2.8){const free=[0,1,2].sort(()=>Math.random()-.5);const n=Math.random()<Math.min(.3,MG.t/MG.dur*.4)?2:1;for(let i=0;i<n;i++)MG.cars.push({l:free[i],y:-80,c:CARC[rint(CARC.length)],v:.45,tr:Math.random()<.2});MG.spawn=Math.max(.8,1.25-MG.t/MG.dur*.4)}
  for(const k of MG.cars)k.y+=sp*(1-k.v)*dt;MG.cars=MG.cars.filter(k=>k.y<640);
  if(MG.inv>0)MG.inv-=dt;else for(const k of MG.cars){if(Math.abs(L[k.l]-MG.x)<36&&Math.abs(k.y-455)<(k.tr?78:56)){MG.hits++;MG.inv=1.3;try{beep(160,.25,'sawtooth',.06)}catch(e){}if(navigator.vibrate)navigator.vibrate(120);$('#mghp').textContent='❤️'.repeat(3-MG.hits)+'🖤'.repeat(MG.hits);if(MG.hits>=3){mgEnd(false);return}break}}
  const pr=Math.min(1,MG.t/MG.dur);$('#mgpr').style.width=pr*100+'%';MG.draw();if(mgFinY()+20>=405){mgEnd(true);return}requestAnimationFrame(mgLoop)}
