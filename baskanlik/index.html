@@ -1491,16 +1491,20 @@ const GQ=[
  {id:'ok',e:'🎤',t:n=>`Mitinglerde toplam ${n} soruyu doğru cevapla`,n:7,r:300e3},
  {id:'chat',e:'☕',t:n=>`${n} kez halkla sohbet et`,n:4,r:200e3}];
 function gqDay(){return Math.floor((NOW()-S.t0)/(S.fast?30*MIN:DAYR))}
-function gqOf(k){if(!S.gq)S.gq={};const d=gqDay();let g=S.gq[k];if(!g||g.d!==d){const q=GQ[(d*7+k*3+hsh(String(S.t0)))%GQ.length];g=S.gq[k]={d,id:q.id,n:0,set:[],done:0}}return g}
+const GQ_LIFE=()=>S.fast?15*MIN:3*HR,GQ_GAP=()=>S.fast?40e3:3*MIN;
+function gqNew(k,prev){const s=(prev?prev.seq+1:0);let id;do{id=GQ[rint(GQ.length)].id}while(prev&&id===prev.id&&GQ.length>1);return {id,n:0,set:[],done:0,seq:s,t:NOW(),exp:NOW()+GQ_LIFE(),wait:0}}
+function gqMul(g){return Math.min(2,1+g.seq*.15)}
+function gqOf(k){if(!S.gq)S.gq={};let g=S.gq[k];const t=NOW();if(!g||g.d!=null){g=S.gq[k]=gqNew(k,null)}
+ if(g.done&&t>=g.wait)g=S.gq[k]=gqNew(k,g);else if(!g.done&&t>=g.exp){const ng=gqNew(k,g);ng.seq=Math.max(0,g.seq-1);g=S.gq[k]=ng;if(S.C[k]&&S.C[k].h)note(k,{t:'⌛ Görevin süresi doldu, yeni görev geldi'})}return g}
 function gqAdd(k,id,v,key){if(!S.C[k]||!S.C[k].h||S.lobby)return;const g=gqOf(k);if(g.id!==id||g.done)return;if(key!=null){if(g.set.includes(key))return;g.set.push(key)}g.n+=v||1;const q=GQ.find(x=>x.id===id);
- if(g.n>=q.n){g.done=1;S.C[k].money+=q.r;S.C[k].xp+=40;note(k,{t:`🎯 Günün görevi tamam! +${TLs(q.r)}`,fx:'cheer'});news(`🎯 ${S.C[k].n} günün görevini tamamladı.`)}}
+ if(g.n>=q.n){g.done=1;g.wait=NOW()+GQ_GAP();const R=Math.round(q.r*gqMul(g)/1000)*1000;S.C[k].money+=R;S.C[k].xp+=40;note(k,{t:`🎯 Görev tamam! +${TLs(R)} · yeni görev ${dur(GQ_GAP())} sonra`,fx:'cheer'});if(g.seq%3===2)news(`🎯 ${S.C[k].n} üst üste ${g.seq+1}. görevini bitirdi!`)}}
 {const _r=doRally;doRally=function(k,t,tn,q,big){const r=_r(k,t,tn,q,big);if(r){try{gqAdd(k,'ral',1,S.C[k].at)}catch(e){}}return r}}
 {const _d=doDonate;doDonate=function(k){const r=_d(k);if(r&&r.amt)try{gqAdd(k,'don',1,S.C[k].at)}catch(e){}return r}}
 {const _c=doChat;doChat=function(k){const r=_c(k);if(r)try{gqAdd(k,'chat',1)}catch(e){}return r}}
 OPS.gqOk=(k,a)=>{gqAdd(k,'ok',Math.max(0,Math.min(10,+a.n||0)));return null};
 {const _f=salFinish;salFinish=function(){if(SAL&&SAL.ok)act('gqOk',{n:SAL.ok});_f()}}
-function gqCard(){if(!S||S.lobby||S.done||ME<0)return '';const g=gqOf(ME),q=GQ.find(x=>x.id===g.id);const p=Math.min(1,g.n/q.n);const left=(S.t0+(g.d+1)*(S.fast?30*MIN:DAYR))-NOW();
- return `<div class="card gq ${g.done?'ok':''}"><div class="row sp"><b>🎯 Günün görevi</b><span class="xs mute">${g.done?'✅ tamamlandı':dur(Math.max(0,left))+' kaldı'}</span></div><div class="sm" style="margin:6px 0">${q.e} ${q.t(q.n)} <span class="xs" style="color:#f2b705">· ödül ${TLs(q.r)}</span></div><div class="bar"><i style="width:${p*100}%;background:${g.done?'#3ee07a':'#f2b705'}"></i></div><div class="xs mute" style="margin-top:3px">${Math.min(g.n,q.n)} / ${q.n}</div></div>`}
+function gqCard(){if(!S||S.lobby||S.done||ME<0)return '';const g=gqOf(ME),q=GQ.find(x=>x.id===g.id);const p=Math.min(1,g.n/q.n);const R=Math.round(q.r*gqMul(g)/1000)*1000;const t=NOW();
+ return `<div class="card gq ${g.done?'ok':''}"><div class="row sp"><b>🎯 Görev ${g.seq+1}</b><span class="xs mute">${g.done?'✅ yeni görev '+dur(Math.max(0,g.wait-t))+' sonra':'⏳ '+dur(Math.max(0,g.exp-t))+' kaldı'}</span></div><div class="sm" style="margin:6px 0">${q.e} ${q.t(q.n)} <span class="xs" style="color:#f2b705">· ödül ${TLs(R)}</span></div><div class="bar"><i style="width:${p*100}%;background:${g.done?'#3ee07a':'#f2b705'}"></i></div><div class="row sp xs mute" style="margin-top:3px"><span>${Math.min(g.n,q.n)} / ${q.n}</span><span>${g.seq>0?'🔥 seri ödülü ×'+gqMul(g).toFixed(2).replace('.',','):'görev bitirdikçe ödül artar'}</span></div></div>`}
 {const _o=viewOda;viewOda=function(){const h=_o();const c=gqCard();const m='<div class="card list"><b class="sm">📋 Yapılacaklar</b>';return h.includes(m)?h.replace(m,c+m):c+h}}
 /* döngü */
 {const _t=tick;tick=function(){_t();try{chkLeads();anketTick()}catch(e){console.error(e)}}}
@@ -1643,7 +1647,7 @@ const BDG=[
  ['🏆','Anadolu Fatihi','30 ilde aynı anda önde ol',k=>PROV.filter((_,i)=>leader(i)===k).length>=30,k=>[PROV.filter((_,i)=>leader(i)===k).length,30]],
  ['☕','Halkın İçinden','30 kez halkla sohbet et',k=>S.sts[k].chat>=30,k=>[S.sts[k].chat,30]],
  ['🏗️','Müteahhit Aday','5 bina aç',k=>S.sts[k].build>=5,k=>[S.sts[k].build,5]],
- ['🎯','Görev Adamı','3 günün görevini tamamla',k=>(S.sts[k].gq||0)>=3,k=>[S.sts[k].gq||0,3]],
+ ['🎯','Görev Adamı','10 görev tamamla',k=>(S.sts[k].gq||0)>=10,k=>[S.sts[k].gq||0,10]],
  ['🚨','Kriz Yöneticisi','Bir krizde doğru tavrı al',k=>(S.sts[k].krz||0)>=1,k=>[S.sts[k].krz||0,1]],
  ['👑','Zirvedeki Aday','Kampanyanın ilk beşte birinden sonra genel sıralamada 1. ol',k=>{if(NOW()-S.t0<(S.end-S.t0)*.2)return false;const n=national();return IDX().every(x=>x===k||n[k]>=n[x])},k=>[0,1]]];
 function bdgTick(){if(!S||S.lobby)return;if(!S.bdg)S.bdg={};for(const k of HUM()){if(!S.sts[k])continue;const have=S.bdg[k]||(S.bdg[k]=[]);BDG.forEach((b,j)=>{if(have.includes(j))return;let ok=false;try{ok=b[3](k)}catch(e){}if(ok){have.push(j);S.C[k].money+=100e3;S.C[k].xp+=25;note(k,{t:`🏅 Yeni rozet: ${b[0]} ${b[1]}! +100 bin ₺`,fx:'cheer'});news(`🏅 ${S.C[k].n} "${b[1]}" rozetini kazandı.`)}})}}
