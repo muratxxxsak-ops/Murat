@@ -1,6 +1,6 @@
 /* ===== Başkanlık Yolu 8 — oyun kuralları (arayüzden bağımsız) ===== */
 'use strict';
-const VER='8.0.2';
+const VER='8.1.0';
 const NP=PROV.length;
 const VOT=PROV.map(p=>Math.round(p.pop*1e6*.72)),TOTV=VOT.reduce((a,b)=>a+b,0);
 const PIX=Object.fromEntries(PROV.map((p,i)=>[p.id,i]));
@@ -76,18 +76,33 @@ function along(r,f){const d=clamp(f,0,1)*r.L;let lo=0,hi=r.cum.length-1;while(lo
 
 /* ---------- kurallar ---------- */
 const UPG=[
- {id:'otobus',e:'🚌',ad:'Lüks seçim otobüsü',p:800e3,d:'Yolculuklar %15 kısalır'},
- {id:'ses',e:'🔊',ad:'Dev ses sistemi',p:600e3,d:'Mitingler %12 daha etkili'},
- {id:'medya',e:'📡',ad:'Medya ekibi',p:1e6,d:'Reklam %30, sohbet %20 daha etkili'},
- {id:'guvenlik',e:'🛡️',ad:'Güvenlik ekibi',p:700e3,d:'Yol kesme ve karalamalara karşı %60 koruma'},
- {id:'ucak',e:'✈️',ad:'Kampanya uçağı',p:2.5e6,d:'Uzun yolculuklar en fazla 2 dilim sürer (uçuş başı 150 bin ₺)'}];
+ {id:'otobus',e:'🚌',ad:'Seçim otobüsü',p:800e3,d:'Yolculuklar %15 kısalır'},
+ {id:'ses',e:'🔊',ad:'Ses tırı',p:600e3,d:'Mitingler %12 daha etkili'},
+ {id:'medya',e:'📸',ad:'Basın aracı',p:1e6,d:'Reklam %30, sohbet %20 daha etkili'},
+ {id:'guvenlik',e:'🛡️',ad:'Koruma aracı',p:700e3,d:'Sabotajlara karşı %45 koruma'},
+ {id:'jammer',e:'📡',ad:'Sinyal kesici',p:450e3,d:'Yol kesme ve yol kontrolü gecikmeleri yarıya iner'},
+ {id:'polis',e:'🚓',ad:'Polis eskortu',p:1.5e6,d:'Sabotajlara karşı +%30 koruma, yolculuklar %10 kısalır'},
+ {id:'heli',e:'🚁',ad:'Helikopter',p:1.8e6,d:'2 dilim ve üzeri yolculuklar 1 dilim kısalır (uçuş başı 60 bin ₺)'},
+ {id:'ucak',e:'✈️',ad:'Özel jet',p:2.5e6,d:'Uzun yolculuklar en fazla 2 dilim sürer (uçuş başı 150 bin ₺)'}];
+UPG.forEach(u=>u.bk=Math.round(u.p*.03/1e3)*1e3);
+const vUpkeep=c=>UPG.reduce((a,u)=>a+(hasU(c,u.id)?u.bk:0),0);
+const secOf=c=>Math.min(.75,(hasU(c,'guvenlik')?.45:0)+(hasU(c,'polis')?.3:0));
+/* ---------- sabotaj ---------- */
+const SAB=[
+ {id:'yol',e:'🚧',ad:'Yol kesme ekibi',p:250e3,d:'Rakibin bu haftaki ilk yolculuğunda konvoyu durdurulur: +2 dilim gecikme. Sonraki işleri sarkabilir.'},
+ {id:'ihbar',e:'🚨',ad:'Sahte ihbar: yol kontrolleri',p:200e3,d:'Rakip bu hafta her yolculukta çevirmeye takılır: yolculuk başına +1 dilim (en çok 3).'},
+ {id:'baskin',e:'📢',ad:'Miting baskını',p:220e3,d:'Rakibin bu haftaki ilk mitingi yuhalanır, etkisi yarıya iner.'},
+ {id:'kara',e:'📰',ad:'Karalama kampanyası',p:300e3,d:'Rakip en güçlü 6 ilinde %2 kaybeder. %25 ihtimalle yakalanırsın ve sana geri teper.'}];
+const SBI=Object.fromEntries(SAB.map(x=>[x.id,x]));
 const UPI=Object.fromEntries(UPG.map(u=>[u.id,u]));
 const hasU=(c,id)=>!!(c.up&&c.up[id]);
 function pm(c){return PI[c.p].m}
 function regionMul(c,i){const p=pm(c),m=META[i];let k=1;if(m.rural&&p.rural)k*=p.rural;if(m.big&&p.big)k*=p.big;if(m.uni&&p.uni)k*=p.uni;if(m.agri&&p.agri)k*=p.agri;if(m.ind&&p.ind)k*=p.ind;if(m.coast&&p.coast)k*=p.coast;if(!m.coast&&p.inland)k*=p.inland;return k}
 function weekSlots(G,k,plan){const c=G.C[k];let s=SLOTS+(pm(c).slots||0)-(c.lost||0);if(plan&&plan.card&&plan.card.id==='seferber')s+=3;if(plan&&plan.ev!=null){const o=evOpt(G,k,plan.ev);if(o&&o.sl)s-=o.sl}return Math.max(4,s)}
-function travelSlots(c,a,b){if(a===b)return 0;let h=TT[a][b]/3600;if(pm(c).speed)h*=pm(c).speed;if(hasU(c,'otobus'))h*=.85;let s=Math.max(1,Math.round(h/3.5));if(hasU(c,'ucak')&&s>2)s=2;return s}
-const flyCost=(c,a,b)=>hasU(c,'ucak')&&a!==b&&Math.max(1,Math.round(TT[a][b]/3600*(pm(c).speed||1)*(hasU(c,'otobus')?.85:1)/3.5))>2?150e3:0;
+function tripInfo(c,a,b){if(a===b)return {s:0,md:'',cost:0};let h=TT[a][b]/3600;if(pm(c).speed)h*=pm(c).speed;if(hasU(c,'otobus'))h*=.85;if(hasU(c,'polis'))h*=.9;let s=Math.max(1,Math.round(h/3.5)),md='',cost=0;
+ if(hasU(c,'ucak')&&s>2){s=2;md='jet';cost=150e3}else if(hasU(c,'heli')&&s>=2){s-=1;md='heli';cost=60e3}return {s,md,cost}}
+const travelSlots=(c,a,b)=>tripInfo(c,a,b).s;
+const flyCost=(c,a,b)=>tripInfo(c,a,b).cost;
 const rallyCost=(c,i)=>Math.round((90e3+55e3*PROV[i].pop)*(pm(c).rallyCost||1)/1e3)*1e3;
 const BURO=350e3;
 const adCost=r=>Math.round((180e3+32e3*REGS[r].pop)/1e3)*1e3;
@@ -107,17 +122,18 @@ function subShare(G,i,k,g){const s=G.sh[i];g=Math.min(g,Math.max(0,s[k]-.01));s[
 function actMul(G,k,i){const c=G.C[k],p=pm(c);let m=regionMul(c,i)*c.mom;if(p.behind&&leaderOf(G,i)!==k)m*=p.behind;if(!c.h)m*=DIFF[G.diff].m;return m}
 
 /* ---------- plan simülasyonu: zaman ve para ---------- */
-function simPlan(G,k,plan){const c=G.C[k];let at=c.at,used=0,money=c.money;const cap=weekSlots(G,k,plan),tl=[],bag={},soh={};let ok=true;
+function simPlan(G,k,plan,mod){const c=G.C[k];mod=mod||{};let nTrip=0,extra=0;let at=c.at,used=0,money=c.money;const cap=weekSlots(G,k,plan),tl=[],bag={},soh={};let ok=true;
  if(plan.ev!=null){const o=evOpt(G,k,plan.ev);if(o&&o.c)money-=o.c}
  if(plan.card&&plan.card.id==='bagisci')money+=1.2e6;
  for(const u of plan.ups||[])if(UPI[u]&&!hasU(c,u))money-=UPI[u].p;
  for(const r of plan.ads||[])money-=adCost(r);
+ if(plan.sab&&SBI[plan.sab.id])money-=SBI[plan.sab.id].p;
  const fake={...c,up:{...c.up}};for(const u of plan.ups||[])fake.up[u]=1;
  for(const s of plan.steps||[]){let sl,cost=0;
-  if(s.t==='go'){sl=travelSlots(fake,at,s.to);cost=flyCost(fake,at,s.to)}
+  let blk=0,md='';if(s.t==='go'){const ti=tripInfo(fake,at,s.to);sl=ti.s;cost=ti.cost;md=ti.md;if(nTrip===0&&mod.first)blk+=mod.first;if(mod.each&&extra<mod.each){blk+=1;extra++}nTrip++;sl+=blk}
   else{const A=ACTS[s.a];if(!A){ok=false;break}sl=A.sl;if(s.a==='miting')cost=rallyCost(c,at);if(s.a==='buro'){cost=BURO;if((G.bur[at]||[]).includes(k)){ok=false;break}}if(s.a==='bagis'){if(bag[at]){ok=false;break}bag[at]=1}if(s.a==='sohbet')soh[at]=1}
   if(used+sl>cap||money-cost<0){ok=false;break}
-  tl.push({...s,from:at,s0:used,s1:used+sl,at:s.t==='go'?s.to:at,cost});used+=sl;money-=cost;if(s.t==='go')at=s.to}
+  tl.push({...s,from:at,s0:used,s1:used+sl,at:s.t==='go'?s.to:at,cost,blk,md});used+=sl;money-=cost;if(s.t==='go')at=s.to}
  return {ok,used,cap,money,at,tl,soh,bag}}
 
 /* ---------- olaylar (her hafta başında bir karar) ---------- */
@@ -178,8 +194,8 @@ const CARDS=[
  {id:'sahil',e:'⛵',ad:'Sahil turu',d:'Kıyı illerinde +%1,2',c:'#2b8ef0',f:(G,k)=>{PROV.forEach((p,i)=>{if(META[i].coast)addShare(G,i,k,.012)})}},
  {id:'sehir',e:'🏙️',ad:'Büyükşehir buluşması',d:'En büyük 8 ilde +%1,4',c:'#e8b94a',f:(G,k)=>{PROV.map((p,i)=>i).sort((a,b)=>VOT[b]-VOT[a]).slice(0,8).forEach(i=>addShare(G,i,k,.014))}},
  {id:'unlu',e:'🌟',ad:'Ünlü desteği',d:'Tüm Türkiye\'de oy artışı',c:'#ffd977',f:(G,k)=>{natSwing(G,k,.006)}},
- {id:'karalama',e:'📰',ad:'Karalama kampanyası',d:'Rakip en güçlü 6 ilinde %2 kaybeder. %25 ihtimalle sana geri teper.',c:'#ff4d5e',tg:1,f:(G,k,t,R,log)=>{if(hasU(G.C[t],'guvenlik')&&R()<.6){log(`🛡️ ${G.C[t].n} karalamayı püskürttü.`);return}const top=PROV.map((p,i)=>i).sort((a,b)=>G.sh[b][t]-G.sh[a][t]).slice(0,6);if(R()<.25){top.forEach(i=>subShare(G,i,k,.01));log(`💥 ${G.C[k].n} karalama yaparken yakalandı! Kendi oyu düştü.`);return}top.forEach(i=>subShare(G,i,t,.02));log(`📰 ${G.C[t].n} hakkında çıkan haberler gündemi sarstı.`)}},
- {id:'yolkes',e:'🚧',ad:'Yol kesme ekibi',d:'Rakip gelecek hafta 3 zaman dilimi kaybeder',c:'#ff8a3d',tg:1,f:(G,k,t,R,log)=>{if(hasU(G.C[t],'guvenlik')&&R()<.6){log(`🛡️ ${G.C[t].n} konvoyu yol kesme ekibini atlattı.`);return}G.C[t].lost=(G.C[t].lost||0)+3;log(`🚧 ${G.C[t].n} konvoyunun önü kesildi, gelecek hafta yavaş başlayacak.`)}},
+ {id:'pro',e:'🕶️',ad:'Profesyonel ekip',d:'Bu haftaki sabotajın korumalara takılmaz, karalamada yakalanmazsın',c:'#ff8a3d',now:1,f:()=>{}},
+ {id:'siki',e:'🛡️',ad:'Sıkı güvenlik',d:'Bu hafta sana yapılan bütün sabotajlar boşa çıkar',c:'#3fe08a',now:1,f:()=>{}},
  {id:'seferber',e:'🙋',ad:'Gönüllü seferberliği',d:'Bu hafta +3 zaman dilimi',c:'#3fe08a',now:1,f:()=>{}},
  {id:'bagisci',e:'💰',ad:'Büyük bağışçı',d:'Hemen +1,2 milyon ₺',c:'#ffd977',now:1,f:()=>{}},
  {id:'sarki',e:'🎶',ad:'Kampanya şarkısı',d:'Rüzgâr +0,15 (bütün etkilerin artar)',c:'#c18cff',f:(G,k)=>{G.C[k].mom=clamp(G.C[k].mom+.15,.75,1.45)}},
@@ -210,7 +226,9 @@ const isDebate=G=>G.phase==='tur2'||(G.phase==='plan'&&(G.wk===Math.ceil(G.W/2)|
 /* ---------- botlar ---------- */
 function botPlan(G,k,R){const c=G.C[k],bp=BOTP.find(b=>b.id===c.bp)||BOTP[0],sm=DIFF[G.diff].smart;const plan={steps:[],ups:[],ads:[]};
  if(c.hand.length&&R()<bp.card){const id=rpick(R,c.hand);const card=CI[id];let tgt=null;if(card.tg){const n=natShares(G);const t=n.map((v,j)=>[v,j]).filter(([v,j])=>j!==k&&!G.C[j].out).sort((a,b)=>b[0]-a[0])[0];tgt=t?t[1]:null}if(!card.tg||tgt!=null)plan.card={id,tgt}}
- if(c.money>4.5e6&&R()<.5){const u=UPG.find(u=>!hasU(c,u.id)&&c.money-u.p>2.5e6);if(u)plan.ups.push(u.id)}
+ {const ag=(bp.id==='saldirgan'?.3:.08)*(G.diff==='zor'?1.3:G.diff==='kolay'?.6:1);const n=natShares(G);const t=n.map((v,j)=>[v,j]).filter(([v,j])=>j!==k&&!G.C[j].out).sort((a,b)=>b[0]-a[0])[R()<.65?0:1]||null;
+  if(t&&R()<ag){const x=rpick(R,SAB);if(c.money>x.p+1.5e6)plan.sab={id:x.id,tgt:t[1]}}}
+ if(c.money>2.4e6&&R()<.4){const cand=UPG.filter(u=>!hasU(c,u.id)&&c.money-u.p>1.3e6);if(cand.length)plan.ups.push(rpick(R,cand).id)}
  if(c.money>5e6&&R()<.6)plan.ads.push(Math.floor(R()*REGS.length));
  const tryAdd=s=>{const t={...plan,steps:[...plan.steps,s]};if(simPlan(G,k,t).ok){plan.steps.push(s);return true}return false};
  const visited=new Set([c.at]);let actsHere=0;
@@ -234,7 +252,21 @@ function resolveWeek(G){const R=rng(G.seed+G.wk*104729+13);const feed=[],T=[],fl
  const log=(txt,k,t)=>feed.push({t:t==null?0:t,k:k==null?-1:k,txt});
  const act=G.C.map((c,k)=>!c.out);
  G.C.forEach((c,k)=>{if(!act[k])return;if(!c.h||!G.plans[k]){G.plans[k]=botPlan(G,k,R);if(c.h)G.plans[k].auto=1}});
- const SP=G.C.map((c,k)=>act[k]?simPlan(G,k,G.plans[k]):null);
+ // 0) sabotajlar (planlar çözülmeden önce)
+ const MOD=G.C.map(()=>({first:0,each:0,bask:0})),sabL=[];const cardNow=(k,id)=>{const pl=G.plans[k];return pl&&pl.card&&pl.card.id===id&&G.C[k].hand.includes(id)};
+ G.C.forEach((c,k)=>{if(!act[k])return;const pl=G.plans[k];const sb=pl.sab;if(!sb||!SBI[sb.id])return;const t=sb.tgt;const x=SBI[sb.id];if(t==null||t===k||!G.C[t]||G.C[t].out||c.money<x.p)return;
+  c.money-=x.p;const T2=G.C[t];const rec={k,t,id:x.id,ok:0};sabL.push(rec);
+  if(cardNow(t,'siki')){rec.why='siki';log(`🛡️ ${T2.n} sıkı güvenlik aldı: ${c.n} ekibinin ${x.ad.toLowerCase()} planı boşa çıktı`,t,.4);return}
+  if(!cardNow(k,'pro')&&R()<secOf(T2)){rec.why='sec';log(`🛡️ ${T2.n} korumaları ${c.n} ekibinin ${x.e} ${x.ad.toLowerCase()} planını bozdu`,t,.5);return}
+  rec.ok=1;c.st.sab=(c.st.sab||0)+1;const jam=hasU(T2,'jammer');
+  if(x.id==='yol')MOD[t].first+=jam?1:2;
+  else if(x.id==='ihbar')MOD[t].each=Math.max(MOD[t].each,jam?1:3);
+  else if(x.id==='baskin')MOD[t].bask=1;
+  else if(x.id==='kara'){const top=PROV.map((p,i)=>i).sort((a,b)=>G.sh[b][t]-G.sh[a][t]).slice(0,6);if(!cardNow(k,'pro')&&R()<.25){rec.ok=0;rec.why='yakalandi';top.forEach(i=>subShare(G,i,k,.01));log(`💥 ${c.n}, ${T2.n} hakkında karalama yaparken yakalandı! Kendi oyu düştü.`,k,1)}else{top.forEach(i=>subShare(G,i,t,.02));log(`📰 ${T2.n} hakkında çıkan haberler gündemi sarstı (${c.n} ekibi)`,k,1)}}});
+ const SP=G.C.map((c,k)=>act[k]?simPlan(G,k,G.plans[k],MOD[k]):null);
+ G.C.forEach((c,k)=>{if(!act[k])return;const tl=SP[k].tl;const by=sabL.filter(r=>r.t===k&&r.ok);
+  tl.filter(s=>s.t==='go'&&s.blk).forEach((s,j)=>{const src=by.find(r=>r.id==='yol'&&j===0)||by.find(r=>r.id==='ihbar')||by[0];log(src&&src.id==='yol'?`🚧 ${c.n} konvoyunun ${PROV[s.to].ad} yolu kesildi! ${s.blk} dilim gecikme`:`🚨 ${c.n} konvoyu ${PROV[s.to].ad} yolunda çevirmeye takıldı (+${s.blk} dilim)`,k,s.s0+.3)});
+  by.filter(r=>(r.id==='yol'||r.id==='ihbar')&&!tl.some(s=>s.t==='go'&&s.blk)).forEach(r=>log(`🚧 ${G.C[r.k].n} ekibi yolda bekledi ama ${c.n} bu hafta yola çıkmadı`,r.k,1))});
  // 1) olay kararları
  G.C.forEach((c,k)=>{const pl=G.plans[k];if(!act[k]||!c.h||pl.ev==null)return;const ev=G.ev[k];const E=ev&&EVI[ev.id];const o=E&&E.o[pl.ev];if(!o)return;if(o.c)c.money-=o.c;const r=o.f(G,k,ev,R);log(`${E.e} ${c.n}: ${r}`,k,0)});
  // 2) yükseltmeler, reklamlar, şimdiki kartlar
@@ -244,7 +276,7 @@ function resolveWeek(G){const R=rng(G.seed+G.wk*104729+13);const feed=[],T=[],fl
  // 3) adımlar zaman çizelgesi
  const evs=[];
  G.C.forEach((c,k)=>{if(!act[k])return;const sp=SP[k];
-  for(const s of sp.tl){if(s.t==='go'){evs.push({k,ty:'go',from:s.from,to:s.to,t0:s.s0,t1:s.s1,cost:s.cost});}
+  for(const s of sp.tl){if(s.t==='go'){evs.push({k,ty:'go',from:s.from,to:s.to,t0:s.s0,t1:s.s1,cost:s.cost,blk:s.blk||0,md:s.md||''});}
    else evs.push({k,ty:'act',a:s.a,i:s.from,t0:s.s0,t1:s.s1,iss:s.iss,q:s.q==null?1:s.q,cost:s.cost})}});
  // meydan kapışması
  const mits=evs.filter(e=>e.ty==='act'&&e.a==='miting');
@@ -256,11 +288,11 @@ function resolveWeek(G){const R=rng(G.seed+G.wk*104729+13);const feed=[],T=[],fl
   const i=e.i,s=G.sh[i][e.k];let g=0,txt='';
   if(e.a==='miting'){c.money-=e.cost;const key=e.k+'-'+i;mitCount[key]=(mitCount[key]||0)+1;const rep=mitCount[key]>1?.55:1;
    const iss=PISS[i][e.iss==null?0:e.iss];let im=e.iss===G.hot[i]?1.6:1.2;if(iss==='Tarım'&&pm(c).tarim)im*=pm(c).tarim;if((iss==='Eğitim'||iss==='Gençlik')&&pm(c).genc)im*=pm(c).genc;
-   g=.085*(1-s)*actMul(G,e.k,i)*im*e.q*(e.clash||1)*rep*(pm(c).rally||1)*(hasU(c,'ses')?1.12:1);g=addShare(G,i,e.k,g);
+   let boo=1;if(MOD[e.k].bask===1){MOD[e.k].bask=2;boo=.5;e.boo=1}g=.085*(1-s)*actMul(G,e.k,i)*im*e.q*(e.clash||1)*rep*(pm(c).rally||1)*(hasU(c,'ses')?1.12:1)*boo;g=addShare(G,i,e.k,g);
    if(e.beat!=null){const st=subShare(G,i,e.beat,.006);addShare(G,i,e.k,st)}
    c.st.mit++;if(e.q>=1.2)c.st.good++;if(e.q<.9)c.st.bad++;
    c.mom=clamp(c.mom+(e.q-1)*.08,.75,1.45);
-   txt=e.clash?(e.clash>1?`⚔️ ${loc(PROV[i].ad)} meydan kapışması! ${c.n}, ${G.C[e.beat].n} adayını bastırdı`:`⚔️ ${loc(PROV[i].ad)} ${c.n} meydanı kaptırdı`):`📣 ${c.n} ${loc(PROV[i].ad)} ${iss.toLowerCase()} mitingi yaptı${e.iss===G.hot[i]?' 🔥':''}`}
+   txt=e.boo?`📢 ${c.n} ${loc(PROV[i].ad)} mitingi yuhalandı! Baskın ekibi meydanı karıştırdı`:e.clash?(e.clash>1?`⚔️ ${loc(PROV[i].ad)} meydan kapışması! ${c.n}, ${G.C[e.beat].n} adayını bastırdı`:`⚔️ ${loc(PROV[i].ad)} ${c.n} meydanı kaptırdı`):`📣 ${c.n} ${loc(PROV[i].ad)} ${iss.toLowerCase()} mitingi yaptı${e.iss===G.hot[i]?' 🔥':''}`}
   else if(e.a==='sohbet'){g=.02*(1-s)*actMul(G,e.k,i)*(pm(c).chat||1)*(hasU(c,'medya')?1.2:1);g=addShare(G,i,e.k,g);c.st.soh++;txt=`☕ ${c.n} ${loc(PROV[i].ad)} halkla sohbet etti`}
   else if(e.a==='bagis'){const m=Math.round(140e3*Math.sqrt(PROV[i].pop)*(.6+s*3)*(pm(c).donate||1)/1e3)*1e3;c.money+=m;e.money=m;c.st.bag++;txt=`🍽️ ${c.n} ${loc(PROV[i].ad)} bağış topladı: +${TLs(m)}`}
   else if(e.a==='buro'){c.money-=e.cost;if(!G.bur[i].includes(e.k)){G.bur[i].push(e.k);G.base[i][e.k]=Math.min(.5,G.base[i][e.k]+.01)}g=addShare(G,i,e.k,.006);c.st.bur++;txt=`🏢 ${c.n} ${loc(PROV[i].ad)} seçim bürosu açtı`}
@@ -280,13 +312,13 @@ function resolveWeek(G){const R=rng(G.seed+G.wk*104729+13);const feed=[],T=[],fl
  for(let i=0;i<NP;i++)G.C.forEach((c,k)=>{if(!act[k])return;const hasB=G.bur[i].includes(k);if(hasB)addShare(G,i,k,.003*(1-G.sh[i][k]));if(visit[k].has(i))return;const ex=G.sh[i][k]-G.base[i][k];if(ex>0)G.sh[i][k]-=ex*.08*(pm(c).decay||1)*(hasB?.35:1)});
  // 8) para, rüzgâr, kartlar
  const n1=natShares(G);
- G.C.forEach((c,k)=>{if(!act[k])return;const aid=Math.round((450e3+5e6*n1[k])/1e3)*1e3;const up=G.bur.reduce((a,b)=>a+(b.includes(k)?40e3:0),0);c.money+=aid-up;c.aid=aid;c.upk=up;
+ G.C.forEach((c,k)=>{if(!act[k])return;const aid=Math.round((450e3+5e6*n1[k])/1e3)*1e3;const up=G.bur.reduce((a,b)=>a+(b.includes(k)?40e3:0),0);const vb=vUpkeep(c);c.money+=aid-up-vb;c.aid=aid;c.upk=up;c.vbk=vb;
   c.mom=clamp(c.mom+(n1[k]>n0[k]?.03:-.03),.75,1.45);c.lost=lostNext[k];drawCard(G,k,R)});
  // 9) il el değiştirdi
  const flips=[];for(let i=0;i<NP;i++){const l=leaderOf(G,i);if(l!==flipsBefore[i]){flips.push({i,from:flipsBefore[i],to:l});G.C[l].st.flips++}}
  flips.sort((a,b)=>VOT[b.i]-VOT[a.i]).slice(0,4).forEach(f=>log(`🔄 ${PROV[f.i].ad} el değiştirdi: artık ${G.C[f.to].n} önde`,f.to,SLOTS-.5));
  feed.sort((a,b)=>a.t-b.t);
- G.log={wk:G.wk,evs:evs.map(e=>({k:e.k,ty:e.ty,from:e.from,to:e.to,i:e.i,a:e.a,t0:e.t0,t1:e.t1,g:e.g||0,clash:e.clash||0,money:e.money||0})),feed,cap:Math.max(...SP.map(x=>x?x.cap:0),SLOTS)};
+ G.log={wk:G.wk,evs:evs.map(e=>({k:e.k,ty:e.ty,from:e.from,to:e.to,i:e.i,a:e.a,t0:e.t0,t1:e.t1,g:e.g||0,clash:e.clash||0,money:e.money||0,blk:e.blk||0,md:e.md||'',boo:e.boo||0,iss:e.iss})),feed,sab:sabL,cap:Math.max(...SP.map(x=>x?x.cap:0),SLOTS)};
  G.rep={wk:G.wk,n0,n1,flips:flips.map(f=>({i:f.i,from:f.from,to:f.to})),news:mkNews(G,n0,n1,flips,evs)};
  G.hist.push(n1);
  // 10) sıradaki hafta
@@ -295,8 +327,10 @@ function resolveWeek(G){const R=rng(G.seed+G.wk*104729+13);const feed=[],T=[],fl
  else{G.wk++;weekStart(G)}
  return G}
 function finalResult(G,only){const sh=finalShares(G,only);const order=sh.map((v,k)=>k).filter(k=>!only||only.includes(k)).sort((a,b)=>sh[b]-sh[a]);const won=PROV.map((p,i)=>{let b=-1,bv=-1;G.sh[i].forEach((v,k)=>{if((!only||only.includes(k))&&v>bv){bv=v;b=k}});return b});return {sh,order,won}}
-function startRound2(G){const f=G.fin;const fin=f.order.slice(0,2);G.r2={fin};
- for(let i=0;i<NP;i++){const s=G.sh[i];const a=fin[0],b=fin[1];let pool=0;s.forEach((v,k)=>{if(!fin.includes(k)){pool+=v*.85;s[k]=v*.15}});const sa=s[a],sb=s[b],t=sa+sb||1;s[a]+=pool*sa/t;s[b]+=pool*sb/t}
+function startRound2(G,choice){const f=G.fin;const fin=f.order.slice(0,2);const R=rng(G.seed+777);const end=[];
+ G.C.forEach((c,k)=>{if(fin.includes(k))return;let to;if(choice&&choice[k]!==undefined)to=choice[k];else{const a=f.sh[fin[0]],b=f.sh[fin[1]];to=R()<.15?-1:(R()<a/(a+b)?fin[0]:fin[1])}end.push({k,to})});
+ G.r2={fin,end};
+ for(let i=0;i<NP;i++){const s=G.sh[i];const a=fin[0],b=fin[1];let pa=0,pb=0;s.forEach((v,k)=>{if(fin.includes(k))return;const e=end.find(x=>x.k===k);const pool=v*.85;s[k]=v*.15;const sa=s[a],sb=s[b],t=sa+sb||1;let wa=sa/t;if(e&&e.to===a)wa=.5+wa*.4;else if(e&&e.to===b)wa=.1+wa*.4;pa+=pool*wa;pb+=pool*(1-wa)});s[a]+=pa;s[b]+=pb}
  G.C.forEach((c,k)=>{if(!fin.includes(k))c.out=1});G.phase='tur2';G.wk=G.W+1;weekStart(G);G.phase='tur2'}
 function mkNews(G,n0,n1,flips,evs){const out=[];const d=n1.map((v,k)=>v-n0[k]);const up=d.indexOf(Math.max(...d)),dn=d.indexOf(Math.min(...d));
  out.push({k:up,h:`${G.C[up].n} rüzgârı arkasına aldı`,s:`Bu hafta ${pp(d[up])} puanla en çok yükselen aday oldu.`});

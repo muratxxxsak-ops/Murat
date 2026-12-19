@@ -53,11 +53,13 @@ function readSetup(){SU.nm=($('#nmI').value||'').trim()||'Aday';LS.set('bsk8_nm'
 function enterGame(){$('#title').classList.remove('on');$('#title').innerHTML='';['#hud','#board','#plan'].forEach(s=>$(s).classList.add('on'));
  if(!mapBuilt)buildMap();document.querySelectorAll('#gCar>*').forEach(n=>n.remove());colorMap();drawBureaus();drawCars();centerOn(meC().at,480);
  SEEN_WK=G.wk;beginWeek()}
+let R2SEEN=null;
 function beginWeek(){SEL=null;closeCity();
  if(G.phase==='night1'||G.phase==='final'){electionNight();return}
  const pend=G.plans&&G.plans[ME]&&G.plans[ME].ok;
- DR=pend?G.plans[ME]:{steps:[],ups:[],ads:[],card:null,ev:null,deb:null,rv:0};
+ DR=pend?G.plans[ME]:{steps:[],ups:[],ads:[],card:null,ev:null,deb:null,rv:0,sab:null};
  colorMap();drawBureaus();drawCars();refresh();
+ if(G.phase==='tur2'&&G.r2&&G.r2.end&&R2SEEN!==G.seed){R2SEEN=G.seed;G.r2.end.forEach((e,j)=>setTimeout(()=>toast(e.to<0?`🤝 ${G.C[e.k].n} 2. turda tarafsız kaldı`:`🤝 ${G.C[e.k].n} 2. turda ${G.C[e.to].n} adayını destekliyor`,e.to===ME?'good':''),600+j*900))}
  if(pend){waitBanner();return}
  const ev=G.ev[ME];
  const go=()=>{if(isDebate(G))toast(G.phase==='tur2'?'📺 2. tur: hafta sonunda büyük canlı yayın düellosu!':'📺 Bu hafta canlı yayın tartışması var!');if(G.wk===1&&!LS.get('bsk8_help'))setTimeout(()=>helpModal(true),300)};
@@ -68,17 +70,17 @@ function curSim(){return simPlan(G,ME,DR||{steps:[]})}
 function refresh(){if(!G)return;const sp=curSim();renderHUD(sp);renderBoard();renderPlan(sp);drawPlanRoute(sp.tl);if(SEL!=null)renderCity(SEL,sp)}
 function renderHUD(sp){const c=meC(),n=natShares(G),rk=natRank(G,ME);const cap=sp.cap;
  const pips=Array.from({length:cap},(_,j)=>`<i class="${j<sp.used?'on':''}"></i>`).join('');
- $('#hud').innerHTML=`<div class="pn hb hme">${emb(ME)}<div class="grow"><span class="v" style="font-size:15px">${G.phase==='tur2'?'2. TUR':'HAFTA '+G.wk+'<span class="mut" style="font-size:12px">/'+G.W+'</span>'}</span><div class="row" style="gap:6px"><div class="pips grow">${pips}</div><span class="l" style="color:var(--gold2);margin-top:3px">${cap-sp.used}</span></div></div></div>
+ $('#hud').innerHTML=`<button class="pn hb hbm" data-a="menu">☰</button><div class="pn hb hme">${emb(ME)}<div class="grow"><span class="v" style="font-size:15px">${G.phase==='tur2'?'2. TUR':'HAFTA '+G.wk+'<span class="mut" style="font-size:12px">/'+G.W+'</span>'}</span><div class="row" style="gap:6px"><div class="pips grow">${pips}</div><span class="l" style="color:var(--gold2);margin-top:3px">${cap-sp.used}</span></div></div></div>
  <div class="pn hb" data-a="money" style="min-width:86px"><span class="l">Kasa</span><span class="v" style="color:${sp.money<3e5?'var(--red)':'var(--gold2)'}">${TLs(sp.money)}</span></div>
  <div class="pn hb" style="min-width:64px;align-items:center"><span class="l">${rk}. sıra</span><span class="v">${pc(n[ME])}</span></div>`}
 function renderBoard(){const n=natShares(G);const ord=G.C.map((c,k)=>k).filter(k=>!G.C[k].out).sort((a,b)=>n[b]-n[a]);
  $('#board').innerHTML=`<div class="cap" style="margin-bottom:4px">Genel anket</div>${ord.map((k,j)=>`<div class="bd ${k===ME?'me':''}"><span class="e" style="--c:${col(k)}">${PI[G.C[k].p].e}</span><span class="n">${esc(G.C[k].n.split(' ')[0])}</span><span class="p">${pc(n[k])}</span></div>`).join('')}
  <div class="mom"><span class="mut">🔥 Rüzgâr</span><b style="color:${meC().mom>=1?'var(--grn)':'var(--red)'}">×${meC().mom.toFixed(2).replace('.',',')}</b></div>${G.mode==='mp'?mpBoardExtra():''}`}
 function renderPlan(sp){const st=DR.steps.length?sp.tl.map((s,j)=>s.t==='go'?`<span class="st go ${j===DR.steps.length-1?'new':''}">🚌 ${esc(PROV[s.to].ad)} <i>${s.s1-s.s0}d</i></span>`:`<span class="st ${j===DR.steps.length-1?'new':''}">${ACTS[s.a].e} ${s.a==='miting'?esc(PISS[s.from][s.iss]):ACTS[s.a].ad} <i>${s.s1-s.s0}d</i></span>`).join(''):'<span class="empty">Haritada bir ile dokun: yola çık, miting yap, oy topla.</span>';
- const extra=[DR.card?`<span class="st" style="border-color:${CI[DR.card.id].c}">${CI[DR.card.id].e} ${CI[DR.card.id].ad}</span>`:'',...(DR.ads||[]).map(r=>`<span class="st">📺 ${REGS[r].ad}</span>`),...(DR.ups||[]).map(u=>`<span class="st">${UPI[u].e} ${UPI[u].ad}</span>`)].join('');
+ const extra=[DR.card?`<span class="st" style="border-color:${CI[DR.card.id].c}">${CI[DR.card.id].e} ${CI[DR.card.id].ad}</span>`:'',...(DR.ads||[]).map(r=>`<span class="st">📺 ${REGS[r].ad}</span>`),...(DR.ups||[]).map(u=>`<span class="st">${UPI[u].e} ${UPI[u].ad}</span>`),DR.sab?`<span class="st" style="border-color:#ff4d5e">${SBI[DR.sab.id].e} → ${esc(G.C[DR.sab.tgt].n.split(' ')[0])}</span>`:''].join('');
  const nc=meC().hand.length;
  $('#plan').innerHTML=`<div class="tl" id="tlS">${extra}${st}</div>
- <div class="pbar"><button class="bt sq" data-a="cards">🃏${nc?`<span class="bdg">${nc}</span>`:''}</button><button class="bt sq" data-a="hq">📺</button><button class="bt sq" data-a="undo" ${DR.steps.length||DR.card||DR.ads.length||DR.ups.length?'':'disabled'}>↶</button><button class="bt sq" data-a="menu">☰</button>
+ <div class="pbar"><button class="bt sq" data-a="cards">🃏${nc?`<span class="bdg">${nc}</span>`:''}</button><button class="bt sq" data-a="hq">🚌</button><button class="bt sq" data-a="sab">🕵️${DR.sab?'<span class="bdg">1</span>':''}</button><button class="bt sq" data-a="undo" ${DR.steps.length||DR.card||DR.ads.length||DR.ups.length||DR.sab?'':'disabled'}>↶</button>
  <button class="bt gold grow" data-a="endWeek">${G.mode==='mp'&&G.plans[ME]&&G.plans[ME].ok?'Bekleniyor…':'HAFTAYI BİTİR ▶'}</button></div>`;
  const tl=$('#tlS');if(tl)tl.scrollLeft=tl.scrollWidth}
 
@@ -139,20 +141,32 @@ function cardsModal(){const c=meC();
  <div class="cards">${c.hand.map(id=>{const d=CI[id];return `<button class="card ${DR.card&&DR.card.id===id?'on':''}" data-a="pickCard" data-v="${id}" style="--c:${d.c}"><span class="ct">${d.tg?'rakibe':d.now?'hemen':'hafta sonu'}</span><span class="ce">${d.e}</span><b>${d.ad}</b><span>${d.d}</span></button>`}).join('')||'<p class="mut">Elinde kart yok.</p>'}</div>
  ${DR.card?`<button class="bt ghost w" style="margin-top:10px" data-a="unCard">Kartı geri al</button>`:''}`)}
 function pickTarget(id){const others=G.C.map((c,k)=>k).filter(k=>k!==ME&&!G.C[k].out);const n=natShares(G);
- modal(`<h2>${CI[id].e} ${CI[id].ad}</h2><p>Hangi rakibe?</p>${others.map(k=>`<button class="opt" data-a="cardTgt" data-v="${id}|${k}"><b>${PI[G.C[k].p].e} ${esc(G.C[k].n)}</b><small>${PI[G.C[k].p].ad} · ${pc(n[k])}${hasU(G.C[k],'guvenlik')?' · 🛡️ güvenlik ekibi var':''}</small></button>`).join('')}`)}
+ modal(`<h2>${CI[id].e} ${CI[id].ad}</h2><p>Hangi rakibe?</p>${others.map(k=>`<button class="opt" data-a="cardTgt" data-v="${id}|${k}"><b>${PI[G.C[k].p].e} ${esc(G.C[k].n)}</b><small>${PI[G.C[k].p].ad} · ${pc(n[k])}${secOf(G.C[k])?` · 🛡️ koruma %${Math.round(secOf(G.C[k])*100)}`:''}</small></button>`).join('')}`)}
 
 /* ---------- kampanya merkezi ---------- */
-function hqModal(){const c=meC(),sp=curSim();
- modal(`<h2>📺 Kampanya merkezi</h2><h3>Televizyon reklamı</h3><p class="xs mut">Bir bölgedeki bütün illerde oy artırır, zaman harcamaz. Haftada en fazla 2.</p>
- ${REGS.map((r,ri)=>{const on=DR.ads.includes(ri);return `<button class="opt ${on?'good':''}" data-a="togAd" data-v="${ri}" ${!on&&(DR.ads.length>=2||sp.money<adCost(ri))?'disabled':''}><b>${on?'✓ ':''}${r.ad}</b><small>${r.i.length} il · ${TLs(adCost(ri))}</small></button>`}).join('')}
- <h3>Kalıcı yükseltmeler</h3>${UPG.map(u=>{const own=hasU(c,u.id),on=DR.ups.includes(u.id);return `<button class="opt ${on||own?'good':''}" data-a="togUp" data-v="${u.id}" ${own||(!on&&sp.money<u.p)?'disabled':''}><b>${u.e} ${u.ad}${own?' · sahipsin':on?' · alınacak':''}</b><small>${u.d} · ${TLs(u.p)}</small></button>`}).join('')}`)}
+let HQT='g';
+function garageSvg(c,ups){const f={...c,up:{...c.up}};(ups||[]).forEach(u=>f.up[u]=1);const cv=convoySide(f,385,124,1.05,false,300);
+ return `<div class="garage"><svg viewBox="0 0 400 140"><defs><linearGradient id="gGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2440"/><stop offset="1" stop-color="#0d1222"/></linearGradient></defs><rect width="400" height="140" fill="url(#gGr)"/>${[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j*52}" y="10" width="44" height="70" rx="3" fill="#ffffff08" stroke="#ffffff10"/>`).join('')}<rect y="118" width="400" height="22" fill="#2a3042"/><path d="M0 118 H400" stroke="#e8b94a55"/>${cv.svg}${hasU(f,'heli')?'<text x="40" y="52" font-size="26">🚁</text>':''}${hasU(f,'ucak')?'<text x="90" y="46" font-size="26">✈️</text>':''}<text x="10" y="134" font-size="9" fill="#cfd6e4">Konvoyun · ${fleet(f).length} araç${hasU(f,'heli')?' + helikopter':''}${hasU(f,'ucak')?' + jet':''}</text></svg></div>`}
+function hqModal(tab){if(tab)HQT=tab;const c=meC(),sp=curSim();const bk=vUpkeep({...c,up:{...c.up,...Object.fromEntries(DR.ups.map(u=>[u,1]))}});
+ const tabs=`<div class="seg2"><button class="bt ${HQT==='g'?'gold':'ghost'}" data-a="hqT" data-v="g">🚌 Garaj</button><button class="bt ${HQT==='r'?'gold':'ghost'}" data-a="hqT" data-v="r">📺 Reklam</button></div>`;
+ if(HQT==='r'){modal(`<h2>🏛️ Kampanya merkezi</h2>${tabs}<p class="xs mut">Bir bölgedeki bütün illerde oy artırır, zaman harcamaz. Haftada en fazla 2.</p>
+ ${REGS.map((r,ri)=>{const on=DR.ads.includes(ri);return `<button class="opt ${on?'good':''}" data-a="togAd" data-v="${ri}" ${!on&&(DR.ads.length>=2||sp.money<adCost(ri))?'disabled':''}><b>${on?'✓ ':''}${r.ad}</b><small>${r.i.length} il · ${TLs(adCost(ri))}</small></button>`}).join('')}`);return}
+ modal(`<h2>🏛️ Kampanya merkezi</h2>${tabs}${garageSvg(c,DR.ups)}<p class="xs mut">Aldığın araçlar kalıcıdır, konvoyunda ve canlı kamerada görünür. Her aracın haftalık bakımı var${bk?` (şu an haftada ${TLs(bk)})`:''}.</p>
+ ${UPG.map(u=>{const own=hasU(c,u.id),on=DR.ups.includes(u.id);return `<button class="opt ${on||own?'good':''}" data-a="togUp" data-v="${u.id}" ${own||(!on&&sp.money<u.p)?'disabled':''}><b>${u.e} ${u.ad}${own?' · <span class="own">garajda</span>':on?' · alınacak':''}</b><small>${u.d}<br>${TLs(u.p)} · bakım haftada ${TLs(u.bk)}</small></button>`}).join('')}`)}
+let SABP=null;
+function sabModal(){const c=meC(),sp=curSim();
+ const cur=DR.sab?`<div class="note" style="border-color:#ff4d5e">${SBI[DR.sab.id].e} <b>${SBI[DR.sab.id].ad}</b> → ${esc(G.C[DR.sab.tgt].n)} bu hafta uygulanacak.</div><button class="bt ghost w" data-a="unSab" style="margin-bottom:10px">Sabotajı iptal et</button>`:'';
+ modal(`<h2>🕵️ Sabotaj merkezi</h2><p class="sm">Haftada bir hamle. Rakibin planını bilmeden yaparsın; korumaları olan rakip ekibini dağıtabilir. Botlar da sana sabotaj yapar: koruma aracı, polis eskortu ve sinyal kesici seni korur.</p>${cur}
+ <div class="sabt">${SAB.map(x=>`<button class="card" style="--c:#ff4d5e" data-a="sabPick" data-v="${x.id}" ${sp.money+(DR.sab?SBI[DR.sab.id].p:0)<x.p?'disabled':''}><span class="ct">${TLs(x.p)}</span><span class="ce">${x.e}</span><b>${x.ad}</b><span>${x.d}</span></button>`).join('')}</div>`)}
+function sabTarget(id){const x=SBI[id];const others=G.C.map((c,k)=>k).filter(k=>k!==ME&&!G.C[k].out);const n=natShares(G);
+ modal(`<h2>${x.e} ${x.ad}</h2><p class="sm">Hangi rakibe? Şu an nerede olduklarını ve korumalarını görebilirsin.</p>${others.map(k=>{const r=G.C[k],sc=secOf(r);return `<button class="opt" data-a="sabTgt" data-v="${id}|${k}"><b>${PI[r.p].e} ${esc(r.n)} · ${pc(n[k])}</b><small>📍 ${esc(PROV[r.at].ad)} · ${sc?`🛡️ koruma %${Math.round(sc*100)}`:'korumasız'}${hasU(r,'jammer')&&(id==='yol'||id==='ihbar')?' · 📡 sinyal kesici (gecikme yarıya)':''} · başarı şansı %${Math.round((1-sc)*(id==='kara'?.75:1)*100)}</small></button>`}).join('')}<button class="bt ghost w" data-a="sab">‹ Geri</button>`)}
 
 /* ---------- haftayı bitir ---------- */
 function endWeek(){if(BUSY)return;if(G.mode==='mp'&&G.plans[ME]&&G.plans[ME].ok){toast('Diğer oyuncular bekleniyor');return}
  const sp=curSim();if(sp.cap-sp.used>=2&&!DR._warned){DR._warned=1;modal(`<h2>Daha ${sp.cap-sp.used} dilimin var</h2><p>Bu haftanın zamanını bitirmedin. Kullanılmayan zaman boşa gider.</p><button class="bt gold w" data-a="endWeek2">Yine de bitir</button><button class="bt ghost w" style="margin-top:8px" data-a="mclose">Plana dön</button>`);return}
  endWeek2()}
 function endWeek2(){mclose();if(isDebate(G)&&DR.deb==null){debate(sc=>{DR.deb=sc;submit()});return}submit()}
-function submit(){closeCity();const plan={steps:DR.steps,ups:DR.ups,ads:DR.ads,card:DR.card,ev:DR.ev,deb:DR.deb,ok:1};
+function submit(){closeCity();const plan={steps:DR.steps,ups:DR.ups,ads:DR.ads,card:DR.card,ev:DR.ev,deb:DR.deb,sab:DR.sab||null,ok:1};
  if(G.mode==='mp'){mpSubmit(plan);return}
  BUSY=true;const before=G.sh.map(r=>[...r]);G.plans[ME]=plan;resolveWeek(G);saveSolo();runReplay(before)}
 function runReplay(before){BUSY=true;SFX.go();$('#plan').classList.remove('on');$('#board').classList.remove('on');$('#hud').classList.remove('on');closeCity();
@@ -162,6 +176,8 @@ function runReplay(before){BUSY=true;SFX.go();$('#plan').classList.remove('on');
  playReplay(G.log,before,after,()=>{BUSY=false;['#plan','#board','#hud'].forEach(s=>$(s).classList.add('on'));drawCars();drawBureaus();SEEN_WK=G.wk;reportModal(()=>{centerOn(meC().at,480);beginWeek()})})}
 
 /* ---------- hafta raporu ---------- */
+function sabLines(){const L=(G.log&&G.log.sab||[]).filter(r=>r.k===ME||r.t===ME);if(!L.length)return '';const why=r=>r.why==='siki'?'sıkı güvenlik boşa çıkardı':r.why==='sec'?'korumalar engelledi':r.why==='yakalandi'?'yakalandı, geri tepti':'';
+ return `<div class="cap" style="margin-top:10px">🕵️ Sabotajlar</div>${L.map(r=>{const x=SBI[r.id];return r.t===ME?`<div class="note" style="border-color:${r.ok?'#ff4d5e':'#3fe08a'}">${x.e} <b>${esc(G.C[r.k].n)}</b> sana ${x.ad.toLowerCase()} yaptı: ${r.ok?'<b class="red">başarılı oldu</b>':`<b class="grn">${why(r)}</b>`}</div>`:`<div class="note">${x.e} Senin ${x.ad.toLowerCase()} → ${esc(G.C[r.t].n)}: ${r.ok?'<b class="grn">başarılı</b>':`<b class="red">${why(r)}</b>`}</div>`}).join('')}`}
 function reportModal(after){const R=G.rep;if(!R){after();return}const n0=R.n0,n1=R.n1;const ord=G.C.map((c,k)=>k).filter(k=>!G.C[k].out||G.phase==='final').sort((a,b)=>n1[b]-n1[a]);const d=n1[ME]-n0[ME];const c=meC();
  const nw=R.news||[];const h=nw[0]||{h:'Kampanya kızışıyor',s:''};
  const myEv=G.log.evs.filter(e=>e.k===ME&&e.ty==='act');const myG=myEv.reduce((a,e)=>a+(e.g||0)*VOT[e.i],0)/TOTV;
@@ -170,7 +186,7 @@ function reportModal(after){const R=G.rep;if(!R){after();return}const n0=R.n0,n1
  <div class="hl">${esc(h.h)}</div><div class="sb">${esc(h.s)}</div>${nw.slice(1,3).map(x=>`<div class="sb" style="margin-top:6px;border-top:1px solid #0003;padding-top:6px"><b>${esc(x.h)}</b> ${esc(x.s)}</div>`).join('')}</div>
  <div class="cap">Genel anket</div><div class="rk">${ord.map((k,j)=>{const dd=n1[k]-n0[k];return `<div class="rkr ${k===ME?'me':''}"><span class="o">${j+1}</span><span class="e" style="--c:${col(k)}">${PI[G.C[k].p].e}</span><span class="grow">${esc(G.C[k].n)}<div class="xs mut">${PI[G.C[k].p].ad}</div></span><span class="d ${dd>=0?'grn':'red'}">${pp(dd)}</span><span class="v">${pc(n1[k])}</span></div>`}).join('')}</div>
  <div class="kg"><div><b class="${d>=0?'grn':'red'}">${pp(d)}</b><span>bu hafta</span></div><div><b>${flipsMe}${lostMe?`<span class="red" style="font-size:13px"> −${lostMe}</span>`:''}</b><span>kazanılan il</span></div><div><b class="gold">+${TLs(c.aid||0)}</b><span>hazine yardımı</span></div></div>
- <button class="bt gold big w" data-a="mclose">${G.phase==='final'||G.phase==='night1'?'🗳️ Sandıklar açılıyor':G.phase==='tur2'?'2. tur haftasına geç ▶':'Hafta '+G.wk+' ▶'}</button>`,{x:false,onClose:after});
+ ${sabLines()}<button class="bt gold big w" data-a="mclose">${G.phase==='final'||G.phase==='night1'?'🗳️ Sandıklar açılıyor':G.phase==='tur2'?'2. tur haftasına geç ▶':'Hafta '+G.wk+' ▶'}</button>`,{x:false,onClose:after});
  if(d>0)SFX.fanfare();else SFX.pop()}
 
 /* ---------- tartışma ---------- */
@@ -213,8 +229,9 @@ function electionNight(){BUSY=true;{const o=$('#ov');o.classList.remove('on');o.
 const HELP=[['🗺️','Türkiye senin sahan','Her tur bir kampanya haftası. Haftada 14 zaman dilimin var. Haritada bir ile dokun, konvoyunla gerçek yollardan oraya git.'],
  ['📣','Miting, sohbet, bağış','İle varınca miting yap (2 dilim). Önce sohbet edersen ilin sıcak gündemini (🔥) öğrenirsin, o konuda miting çok daha etkili. Para azalınca bağış yemeği ver.'],
  ['🎤','Kalabalığa cevap ver','Her mitingde halktan biri soru sorar. İyi cevap mitingi güçlendirir, kötü cevap yuhalatır. Rüzgârın (🔥) iyi konuşmalarla artar.'],
- ['🃏','Kartlar ve kampanya merkezi','Her hafta 1 kart oynayabilirsin: konserler, karalama, yol kesme… 📺 düğmesinden bölgesel TV reklamı ver, otobüs, ses sistemi, uçak gibi kalıcı yükseltmeler al.'],
- ['▶','Hafta canlı oynanır','"Haftayı bitir" deyince bütün adayların konvoyu aynı anda yola çıkar. Aynı gün aynı ilde miting yapan adaylar meydan kapışmasına girer!'],
+ ['🃏','Kartlar, garaj, reklam','Her hafta 1 kart oynayabilirsin. 🚌 düğmesi kampanya merkezini açar: garajdan otobüs, ses tırı, basın aracı, koruma, polis eskortu, helikopter, özel jet al; bölgesel TV reklamı ver.'],
+ ['🕵️','Sabotaj','🕵️ düğmesinden haftada bir hamle yap: rakibin yolunu kes, sahte ihbarla çevirmeye takılsın, mitingini baskınla yuhalat ya da karalama yap. Botlar da sana yapar, korumaların seni korur.'],
+ ['▶','Hafta canlı oynanır','"Haftayı bitir" deyince bütün adayların konvoyu aynı anda yola çıkar. Alttaki canlı kamerada konvoyunu izlersin, dokunursan rakiplere geçer. Aynı gün aynı ilde miting yapan adaylar meydan kapışmasına girer!'],
  ['🗳️','Sandık günü','Kampanyanın ortasında ve sonunda canlı yayın tartışması var. Son haftadan sonra sandıklar açılır. %50\'yi geçen yoksa en güçlü iki aday 2. tura kalır.']];
 function helpModal(first){let i=0;const show=()=>{const h=HELP[i];modal(`<div class="hero">${h[0]}</div><div class="cap">Nasıl oynanır · ${i+1}/${HELP.length}</div><h2>${h[1]}</h2><p>${h[2]}</p><div class="row" style="margin-top:14px"><button class="bt ghost grow" data-a="mclose">${first?'Atla':'Kapat'}</button><button class="bt gold grow" data-a="helpN">${i<HELP.length-1?'İleri ›':'Başla!'}</button></div>`,{x:false,onClose:()=>LS.set('bsk8_help','1')})};window._helpN=()=>{i++;if(i>=HELP.length){mclose();return}show()};show()}
 
@@ -245,12 +262,17 @@ const A={
  menu:()=>{SFX.click();menuModal()},
  cards:()=>{SFX.click();cardsModal()},
  hq:()=>{SFX.click();hqModal()},
+ hqT:(v)=>{SFX.click();hqModal(v)},
+ sab:()=>{SFX.click();sabModal()},
+ sabPick:(v)=>{SFX.click();sabTarget(v)},
+ sabTgt:(v)=>{const[id,k]=v.split('|');const t={...DR,sab:{id,tgt:+k}};if(!simPlan(G,ME,t).ok){toast('Para yetmiyor','bad');return}DR.sab={id,tgt:+k};SFX.coin();mclose();refresh();toast(`${SBI[id].e} ${SBI[id].ad} → ${G.C[+k].n}`,'good')},
+ unSab:()=>{DR.sab=null;SFX.click();sabModal();refresh()},
  pickCard:(id)=>{if(DR.card&&DR.card.id===id){DR.card=null;cardsModal();refresh();return}const d=CI[id];if(d.tg){pickTarget(id);return}const t={...DR,card:{id,tgt:null}};if(id==='seferber'||id==='bagisci'||simPlan(G,ME,t).ok){DR.card={id,tgt:null};SFX.coin();mclose();refresh();toast(`${d.e} ${d.ad} oynanacak`,'good')}},
  cardTgt:(v)=>{const[id,k]=v.split('|');DR.card={id,tgt:+k};SFX.coin();mclose();refresh();toast(`${CI[id].e} ${CI[id].ad} → ${G.C[+k].n}`,'good')},
  unCard:()=>{const t={...DR,card:null};if(!simPlan(G,ME,t).ok){toast('Önce bu kartla eklediğin adımları geri al','bad');return}DR.card=null;mclose();refresh()},
- togAd:(v)=>{v=+v;const i=DR.ads.indexOf(v);if(i>=0)DR.ads.splice(i,1);else{const t={...DR,ads:[...DR.ads,v]};if(!simPlan(G,ME,t).ok){toast('Para yetmiyor','bad');return}DR.ads.push(v);SFX.coin()}hqModal();refresh()},
+ togAd:(v)=>{v=+v;const i=DR.ads.indexOf(v);if(i>=0)DR.ads.splice(i,1);else{const t={...DR,ads:[...DR.ads,v]};if(!simPlan(G,ME,t).ok){toast('Para yetmiyor','bad');return}DR.ads.push(v);SFX.coin()}hqModal('r');refresh()},
  togUp:(v)=>{const i=DR.ups.indexOf(v);if(i>=0){const t={...DR,ups:DR.ups.filter(x=>x!==v)};if(!simPlan(G,ME,t).ok){toast('Önce bu yükseltmeyle eklenen adımları geri al','bad');return}DR.ups.splice(i,1)}else{const t={...DR,ups:[...DR.ups,v]};if(!simPlan(G,ME,t).ok){toast('Para yetmiyor','bad');return}DR.ups.push(v);SFX.coin()}hqModal();refresh()},
- undo:()=>{SFX.click();if(DR.steps.length)DR.steps.pop();else if(DR.card)DR.card=null;else if(DR.ads.length)DR.ads.pop();else if(DR.ups.length)DR.ups.pop();refresh();if(SEL!=null)renderCity(SEL,curSim())},
+ undo:()=>{SFX.click();if(DR.steps.length)DR.steps.pop();else if(DR.card)DR.card=null;else if(DR.ads.length)DR.ads.pop();else if(DR.ups.length)DR.ups.pop();else if(DR.sab)DR.sab=null;refresh();if(SEL!=null)renderCity(SEL,curSim())},
  goTo:(v)=>goTo(+v),
  doAct:(v)=>doAct(v),
  doMit:()=>{SFX.click();doMit()},
@@ -261,8 +283,9 @@ const A={
  evPick:(v)=>{DR.ev=+v;const o=evOpt(G,ME,+v);if(o&&o.rv)DR.rv=1;SFX.click();mclose();refresh();if(o&&o.rv)toast('📋 En büyük 12 ilin sıcak gündemi artık görünüyor','good')},
  endWeek:()=>{SFX.click();endWeek()},
  endWeek2:()=>endWeek2(),
- money:()=>{const c=meC(),sp=curSim();modal(`<h2>💰 Kasa</h2><p>Şu an: <b class="gold">${TLs(c.money)}</b>. Bu haftanın planından sonra: <b>${TLs(sp.money)}</b>.</p><p class="sm">Her hafta sonunda hazine yardımı gelir: genel oyun ne kadar yüksekse o kadar çok (geçen hafta ${TLs(c.aid||0)}). Her seçim bürosu haftada 40 bin ₺ gider. Bağış yemekleriyle de para toplarsın.</p>`)},
- toR2:()=>{const n=document.getElementById('night');if(G.mode==='mp'){mpRound2();return}startRound2(G);saveSolo();if(n)n.remove();BUSY=false;['#hud','#board','#plan'].forEach(s=>$(s).classList.add('on'));SEEN_WK=G.wk;if(G.C[ME].out){spectate();return}beginWeek()},
+ money:()=>{const c=meC(),sp=curSim();modal(`<h2>💰 Kasa</h2><p>Şu an: <b class="gold">${TLs(c.money)}</b>. Bu haftanın planından sonra: <b>${TLs(sp.money)}</b>.</p><p class="sm">Her hafta sonunda hazine yardımı gelir: genel oyun ne kadar yüksekse o kadar çok (geçen hafta ${TLs(c.aid||0)}). Her seçim bürosu haftada 40 bin ₺ gider. Garajdaki araçların bakımı haftada ${TLs(vUpkeep(c))}. Bağış yemekleriyle de para toplarsın.</p>`)},
+ toR2:()=>{if(G.mode==='mp'){mpRound2();return}const fin=G.fin.order.slice(0,2);if(!fin.includes(ME)){modal(`<h2>🤝 2. turda kimi destekliyorsun?</h2><p class="sm">Elendin ama sözün geçiyor. Seçmenlerinin çoğu desteklediğin adaya gider.</p>${fin.map(k=>`<button class="opt" data-a="r2End" data-v="${k}"><b>${PI[G.C[k].p].e} ${esc(G.C[k].n)}</b><small>${PI[G.C[k].p].ad} · ilk turda ${pc(G.fin.sh[k])}</small></button>`).join('')}<button class="opt" data-a="r2End" data-v="-1"><b>😶 Tarafsız kal</b><small>Seçmenlerin kendi bildiğini yapar</small></button>`,{x:false});return}A.r2End(null)},
+ r2End:(v)=>{mclose();const n=document.getElementById('night');const ch=v==null?null:{[ME]:+v};startRound2(G,ch);saveSolo();if(n)n.remove();BUSY=false;['#hud','#board','#plan'].forEach(s=>$(s).classList.add('on'));SEEN_WK=G.wk;if(G.C[ME].out){spectate();return}beginWeek()},
  ...(typeof MPA!=='undefined'?MPA:{})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.v,b)}});
 function spectate(){/* elenen oyuncu: botlar gibi otomatik geçer */const before=G.sh.map(r=>[...r]);resolveWeek(G);saveSolo();runReplay(before)}

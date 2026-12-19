@@ -90,21 +90,22 @@ function ring(x,y,col){const g=document.getElementById('gFx');if(!g)return;const
 /* ---------- haftayı canlı oynat ---------- */
 let RP=null;
 function playReplay(L,shBefore,shAfter,onDone){const evs=L.evs,cap=L.cap||SLOTS;const speed0=+(localStorage.getItem('bsk8_rps')||1);
- RP={t:0,speed:speed0,done:false,fi:0,ai:new Set(),last:performance.now(),onDone,cap};
+ RP={t:0,speed:speed0,done:false,fi:0,ai:new Set(),bi:new Set(),last:performance.now(),onDone,cap};
  const trails=document.getElementById('gTrail');trails.innerHTML='';const tr={};
  G.C.forEach((c,k)=>{if(c.out)return;tr[k]=sv('path',{class:'trail',stroke:PI[c.p].col,d:''},trails);tr[k]._d=''});
  const startAt=G.C.map((c,k)=>{const f=evs.find(e=>e.k===k);return f?(f.ty==='go'?f.from:f.i):c.at});
  const sim=shBefore.map(r=>[...r]);colorMap(sim);
  document.getElementById('gRoute').innerHTML='';
- const rp=document.getElementById('rp');rp.innerHTML=`<div class="rpd pn"><div class="cap">HAFTA ${L.wk} · KAMPANYA SAHADA</div><div class="dn" id="rpday">Pazartesi</div><div class="bar"><i id="rpbar"></i></div></div>
+ const rp=document.getElementById('rp');rp.innerHTML=`<div class="rpd pn"><div class="cap">${L.wk>G.W?'2. TUR':'HAFTA '+L.wk} · KAMPANYA SAHADA</div><div class="dn" id="rpday">Pazartesi</div><div class="bar"><i id="rpbar"></i></div></div>
  <div class="rpf"><button class="bt ghost" id="rpcam">🗺️ Tümü</button><button class="bt ghost" id="rpsp">${speed0===1?'⏩ 2×':speed0===2?'⏩ 4×':'▶ 1×'}</button><button class="bt ghost" id="rpsk">⏭ Atla</button></div>`;rp.classList.add('on');
  let feedBox=document.getElementById('rpfeed');if(!feedBox){feedBox=document.createElement('div');feedBox.id='rpfeed';document.body.appendChild(feedBox)}feedBox.innerHTML='';
  document.getElementById('rpsp').onclick=()=>{RP.speed=RP.speed===1?2:RP.speed===2?4:1;localStorage.setItem('bsk8_rps',RP.speed);document.getElementById('rpsp').textContent=RP.speed===1?'⏩ 2×':RP.speed===2?'⏩ 4×':'▶ 1×';SFX.click()};
  document.getElementById('rpsk').onclick=()=>{RP.t=cap+1;SFX.click()};
  RP.follow=!G.C[ME].out;document.getElementById('rpcam').onclick=()=>{RP.follow=!RP.follow;document.getElementById('rpcam').textContent=RP.follow?'🗺️ Tümü':'🎥 Takip';if(!RP.follow){const r=mapEl().getBoundingClientRect();VB.w=r.width<r.height?1000:1100;VB.h=VB.w*r.height/r.width;VB.x=500-VB.w/2;VB.y=212-VB.h/2;applyVB()}else VB.w=600;SFX.click()};
  if(RP.follow){VB.w=600}
- const feed=L.feed.filter(f=>f.k===ME||f.txt.includes('⚔️')||f.txt.includes('🔄')||f.txt.includes('📰')||f.txt.includes('🚧')||f.txt.includes('📺 Canlı')||G.C[f.k]&&G.C[f.k].h||Math.random()<.5);
- const posOf=(k,t)=>{let at=startAt[k];for(const e of evs){if(e.k!==k)continue;if(e.ty==='go'){if(t<e.t0)return PROV[at];if(t<e.t1){const r=route(e.from,e.to);return along(r,(t-e.t0)/(e.t1-e.t0))}at=e.to}else if(t<e.t0)return PROV[at]}return PROV[at]};
+ camOpen(L);
+ const feed=L.feed.filter(f=>f.k===ME||f.txt.includes('⚔️')||f.txt.includes('🔄')||f.txt.includes('📰')||f.txt.includes('🚧')||f.txt.includes('🚨')||f.txt.includes('📢')||f.txt.includes('🛡️')||f.txt.includes('📺 Canlı')||G.C[f.k]&&G.C[f.k].h||Math.random()<.5);
+ const posOf=(k,t)=>{let at=startAt[k];for(const e of evs){if(e.k!==k)continue;if(e.ty==='go'){if(t<e.t0)return PROV[at];if(t<e.t1){const r=route(e.from,e.to);const b=e.blk||0,D=e.t1-e.t0-b,s0=e.t0+D*.4;let f;if(!b||t<s0)f=(t-e.t0)/D;else if(t<s0+b)f=.4;else f=(t-e.t0-b)/D;return along(r,Math.min(1,f))}at=e.to}else if(t<e.t0)return PROV[at]}return PROV[at]};
  const pt=p=>Array.isArray(p)?p:[p.x,p.y];
  let lastDay=-1;
  function frame(now){if(!RP)return;const dt=Math.min(.1,(now-RP.last)/1000);RP.last=now;RP.t+=dt*RP.speed*1.25;const t=Math.min(RP.t,cap);
@@ -118,6 +119,8 @@ function playReplay(L,shBefore,shAfter,onDone){const evs=L.evs,cap=L.cap||SLOTS;
    if(e.a==='bagis'&&e.k===ME)floatText(p.x,p.y,'+'+TLs(e.money),'#ffd977');
    if(e.clash>1){ring(p.x,p.y,'#ff4d5e');SFX.clash()}else if(e.k===ME){e.a==='miting'?SFX.cheer():SFX.pop()}});
   while(RP.fi<feed.length&&feed[RP.fi].t<=t){const f=feed[RP.fi++];const d=document.createElement('div');d.className='fd';d.style.setProperty('--c',f.k>=0?PI[G.C[f.k].p].col:'#e8b94a');d.textContent=f.txt;feedBox.prepend(d);while(feedBox.children.length>4)feedBox.lastChild.remove()}
+  evs.forEach((e,j)=>{if(e.ty!=='go'||!e.blk||RP.bi.has(j))return;const s0=e.t0+(e.t1-e.t0-e.blk)*.4;if(t<s0)return;RP.bi.add(j);const p=pt(posOf(e.k,t));floatText(p[0],p[1],'🚧','#ff8a3d',true);ring(p[0],p[1],'#ff8a3d');if(e.k===ME)SFX.alert()});
+  camTick(t);
   if(RP.t>=cap+.6){finish();return}requestAnimationFrame(frame)}
- function finish(){if(!RP||RP.done)return;RP.done=true;rp.classList.remove('on');feedBox.innerHTML='';trails.innerHTML='';colorMap(shAfter);const cb=RP.onDone;RP=null;cb&&cb()}
+ function finish(){if(!RP||RP.done)return;RP.done=true;camClose();rp.classList.remove('on');feedBox.innerHTML='';trails.innerHTML='';colorMap(shAfter);const cb=RP.onDone;RP=null;cb&&cb()}
  requestAnimationFrame(frame)}
